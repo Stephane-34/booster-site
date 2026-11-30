@@ -35,6 +35,7 @@ supabase/
 cdc.pages
 cdc_extracted/
 contexte/
+EVOL/
 
 # ─── Environnement de travail ───────────────────────────────────────────────
 .claude/

@@ -47,3 +47,8 @@ supabase/.temp/
 # build. Elles servent d'entrée aux imports, pas au site.
 *.pdf
 *.docx
+
+# Briefs et retours client : notes de réunion, maquettes, captures. Contiennent
+# des données personnelles (adresses des associés, clauses du pacte) et le dépôt
+# est public.
+EVOL/
