@@ -3,6 +3,7 @@ import { User, Mail, Lock, LogOut, ShieldAlert, Calendar, Phone, Download, Trash
 import { useNavigate } from 'react-router-dom';
 import Button from '../../components/ui/Button/Button';
 import Modal from '../../components/ui/Modal/Modal';
+import EspaceNav from '../../components/layout/EspaceNav/EspaceNav';
 import { useAuth } from '../../contexts/AuthContext';
 import {
   updateProfile, updateEmail, updatePassword,
@@ -17,10 +18,13 @@ export default function Profile() {
   return (
     <div className={styles.page}>
       <div className="container">
+        <EspaceNav />
+
         <div className={styles.hero}>
-          <h1 className={styles.title}>Mon profil</h1>
+          <h1 className={styles.title}>Mes informations</h1>
           <p className={styles.subtitle}>
-            Gère tes informations personnelles, ton email de connexion et ton mot de passe.
+            Ton identité, ton email de connexion, ton mot de passe et tes données.
+            Le recueil qui prépare ton rendez-vous est dans l&apos;onglet « Ma situation ».
           </p>
         </div>
 

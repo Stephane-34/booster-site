@@ -147,7 +147,7 @@ api/
   contact.js              fonction serverless du formulaire de contact
 src/
   components/
-    layout/               Header, Footer, CookieBanner
+    layout/               Header, Footer, CookieBanner, EspaceNav
     sections/             sections de page (Hero, Testimonials, …)
     ui/                   Button, Modal, Badge
   contexts/
@@ -186,6 +186,8 @@ supabase/
 `/` · `/investir` · `/academie` · `/ma-situation` · `/profil` · `/contact` · `/mentions-legales` · `/cgu` · `/confidentialite` · `/email-confirmed` · `/reset-password` · `/ton-projet` → `/investir` · `/dashboard` → `/academie` · `*` → 404
 
 `/investir`, `/academie`, `/ma-situation` et `/profil` sont protégées par `RequireAuth`.
+
+`/ma-situation` et `/profil` forment l'espace personnel : `EspaceNav` les coiffe toutes deux d'un menu à deux onglets, pour passer du recueil aux informations de compte sans repasser par l'en-tête.
 
 Les onglets de l'Académie vivent dans l'URL : `?onglet=semaine` (défaut, omis) · `progression` · `programme` · `bibliotheque` · `aide`. Un lien vers la Bibliothèque s'écrit donc `/academie?onglet=bibliotheque`.
 

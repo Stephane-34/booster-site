@@ -173,9 +173,9 @@ export default function Header() {
             <div className={styles.mobileActions}>
               {isAuthenticated ? (
                 <>
-                  <span className={styles.greeting}>
+                  <Link to="/profil" className={styles.greeting} onClick={closeMenu}>
                     Bonjour{' '}<span className={styles.greetingName}>{firstName || 'toi'}</span>
-                  </span>
+                  </Link>
                   <Button variant="outline" size="md" onClick={signOut} className={styles.mobileBtn}>
                     <LogOut size={16} />
                     Déconnexion

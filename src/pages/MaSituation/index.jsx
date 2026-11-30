@@ -23,6 +23,7 @@ import {
   Trash2, ShieldCheck, UserCheck, CalendarDays,
 } from 'lucide-react';
 import Button from '../../components/ui/Button/Button';
+import EspaceNav from '../../components/layout/EspaceNav/EspaceNav';
 import { useAuth } from '../../contexts/AuthContext';
 import { getSituation, saveSituation, deleteSituation, updateProfile } from '../../services/supabase';
 import { ETAPES, TOTAL_CHAMPS, libelle } from '../../data/situation';
@@ -188,6 +189,7 @@ export default function MaSituation() {
     return (
       <div className={styles.page}>
         <div className="container">
+          <EspaceNav />
           <p className={styles.chargement} aria-busy="true">Chargement de ta situation…</p>
         </div>
       </div>
@@ -199,6 +201,8 @@ export default function MaSituation() {
   return (
     <div className={styles.page}>
       <div className="container">
+        <EspaceNav />
+
         {/* ─── En-tête : ce que la page fait, et où en est le parcours ─── */}
         <header className={styles.entete}>
           <div className={styles.enteteTexte}>
