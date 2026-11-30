@@ -41,9 +41,13 @@ export default function Confidentialite() {
               non nécessaire pour utiliser le service).
             </li>
             <li>
-              <strong>Profil investisseur :</strong> situation financière, objectifs
-              d'investissement, appétit au risque (collectés lors de la prise de RDV
-              avec un conseiller).
+              <strong>Profil investisseur :</strong> statut, situation familiale, ville
+              de résidence, type de logement, puis par tranches vos revenus, charges,
+              épargne et patrimoine, ainsi que votre objectif principal. Ces informations
+              sont renseignées volontairement dans la page « Ma situation » ou lors de la
+              prise de rendez-vous avec un conseiller. Aucun montant exact n'est demandé,
+              chaque question financière peut rester sans réponse, et l'ensemble peut être
+              effacé sans supprimer votre compte.
             </li>
             <li>
               <strong>Communications :</strong> messages échangés avec nos conseillers.
@@ -94,6 +98,10 @@ export default function Confidentialite() {
                 <td>Exécution du contrat / Consentement</td>
               </tr>
               <tr>
+                <td>Recueil « Ma situation », pour préparer un rendez-vous</td>
+                <td>Consentement</td>
+              </tr>
+              <tr>
                 <td>Réponse aux demandes envoyées via le formulaire de contact</td>
                 <td>Intérêt légitime</td>
               </tr>
@@ -126,6 +134,11 @@ export default function Confidentialite() {
             </li>
             <li>
               <strong>Données marketing :</strong> jusqu'au retrait du consentement.
+            </li>
+            <li>
+              <strong>Recueil « Ma situation » :</strong> jusqu'à son effacement par
+              l'utilisateur, ou la fermeture de son compte. Il peut être effacé seul,
+              sans supprimer le compte ni la progression dans l'Académie.
             </li>
           </ul>
 

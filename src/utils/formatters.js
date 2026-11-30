@@ -53,3 +53,23 @@ export function truncate(text, maxLength) {
   if (text.length <= maxLength) return text;
   return `${text.slice(0, maxLength).trim()}…`;
 }
+
+/* Âge révolu à partir d'une date de naissance ISO (YYYY-MM-DD).
+ * Renvoie null si la date est absente ou invalide.
+ *
+ * Le calcul se fait en années écoulées et non en années civiles : au 30
+ * novembre, quelqu'un né le 14 décembre 2000 a 25 ans et non 26. La même
+ * logique est écrite en PL/pgSQL côté trigger d'inscription (`age(current_date,
+ * birth_date)`) et dupliquée dans AuthForm et Profile ; cette fonction est là
+ * pour que les prochains appelants n'en fassent pas une quatrième copie. */
+export function ageDepuisNaissance(dateISO) {
+  if (!dateISO) return null;
+  const naissance = new Date(dateISO);
+  if (Number.isNaN(naissance.getTime())) return null;
+
+  const maintenant = new Date();
+  let age = maintenant.getFullYear() - naissance.getFullYear();
+  const moisEcoules = maintenant.getMonth() - naissance.getMonth();
+  if (moisEcoules < 0 || (moisEcoules === 0 && maintenant.getDate() < naissance.getDate())) age--;
+  return age;
+}

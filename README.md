@@ -157,6 +157,7 @@ src/
     useQuiz.js
   data/
     ecoles.js             écoles partenaires proposées à l'inscription
+    situation.js          référentiels et étapes de « Ma situation »
   pages/                  une route = un dossier
     Academy/
       data.js             métadonnées des 26 semaines, guides, fiches mémo
@@ -165,13 +166,14 @@ src/
       weeks/weekN.js      questions d'une semaine (26 fichiers)
   services/
     supabase.js           client Supabase et toutes les requêtes
+    MaSituation/          recueil en trois étapes (statut, revenus, patrimoine)
   utils/
     academyCalendar.js    calendrier de l'Académie (jours civils)
     quizShuffle.js        permutation déterministe des réponses
     calculators.js        simulateurs financiers
 supabase/
   config.toml             configuration auth, poussée par `config push`
-  migrations/             14 migrations SQL
+  migrations/             15 migrations SQL
   templates/              3 templates d'email HTML
 ```
 
@@ -181,9 +183,9 @@ supabase/
 
 ### Routes
 
-`/` · `/investir` · `/academie` · `/profil` · `/contact` · `/mentions-legales` · `/cgu` · `/confidentialite` · `/email-confirmed` · `/reset-password` · `/ton-projet` → `/investir` · `/dashboard` → `/academie` · `*` → 404
+`/` · `/investir` · `/academie` · `/ma-situation` · `/profil` · `/contact` · `/mentions-legales` · `/cgu` · `/confidentialite` · `/email-confirmed` · `/reset-password` · `/ton-projet` → `/investir` · `/dashboard` → `/academie` · `*` → 404
 
-`/investir`, `/academie` et `/profil` sont protégées par `RequireAuth`.
+`/investir`, `/academie`, `/ma-situation` et `/profil` sont protégées par `RequireAuth`.
 
 Les onglets de l'Académie vivent dans l'URL : `?onglet=semaine` (défaut, omis) · `progression` · `programme` · `bibliotheque` · `aide`. Un lien vers la Bibliothèque s'écrit donc `/academie?onglet=bibliotheque`.
 
@@ -196,6 +198,7 @@ Les onglets de l'Académie vivent dans l'URL : `?onglet=semaine` (défaut, omis)
 | Table | Contenu |
 |---|---|
 | `profiles` | profil étendu, `school` (école d'origine), `academy_start_date` (lundi de démarrage) |
+| `user_situation` | recueil « Ma situation » : statut, charges et patrimoine par tranches |
 | `academy_quiz_results` | un résultat par (utilisateur × module) |
 | `user_progress` | compteurs agrégés |
 | `quiz_questions` | corpus en base (inutilisé : le corpus vit dans le code) |

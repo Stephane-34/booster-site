@@ -158,10 +158,11 @@ export async function deleteCurrentUser() {
    l'utilisateur courant pour export. RLS garantit qu'on ne voit que les
    siennes. Retourne un objet JSON-sérialisable prêt à télécharger. */
 export async function exportUserData(userId) {
-  const [profileRes, quizRes, progressRes] = await Promise.all([
+  const [profileRes, quizRes, progressRes, situationRes] = await Promise.all([
     supabase.from('profiles').select('*').eq('id', userId).single(),
     supabase.from('academy_quiz_results').select('*').eq('user_id', userId),
     supabase.from('user_progress').select('*').eq('user_id', userId).maybeSingle(),
+    supabase.from('user_situation').select('*').eq('user_id', userId).maybeSingle(),
   ]);
 
   return {
@@ -172,7 +173,54 @@ export async function exportUserData(userId) {
     },
     academy_quiz_results: quizRes.data ?? [],
     user_progress: progressRes.data ?? null,
+    user_situation: situationRes.data ?? null,
   };
+}
+
+/* ─── Ma situation ─────────────────────────────────────────────────────────
+   Recueil en trois étapes (cf. src/data/situation.js). L'identité n'est pas
+   dupliquée ici : nom, prénom et date de naissance restent dans `profiles` et
+   passent par updateProfile(). */
+
+/* Situation de l'utilisateur courant, ou null s'il n'a rien rempli. On ne
+   distingue pas « jamais commencé » de « vide » : dans les deux cas la page
+   démarre à l'étape 1 avec des champs vierges. */
+export async function getSituation(userId) {
+  const { data, error } = await supabase
+    .from('user_situation')
+    .select('*')
+    .eq('user_id', userId)
+    .maybeSingle();
+
+  if (error) throw error;
+  return data;
+}
+
+/* Enregistre les champs fournis. `upsert` plutôt qu'un insert suivi d'un
+   update : la première sauvegarde crée la ligne, les suivantes la complètent,
+   sans que l'appelant ait à savoir où il en est. Seules les clés passées sont
+   écrites, pour qu'enregistrer l'étape 2 n'efface pas l'étape 1. */
+export async function saveSituation(userId, champs) {
+  const { data, error } = await supabase
+    .from('user_situation')
+    .upsert({ user_id: userId, ...champs }, { onConflict: 'user_id' })
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
+}
+
+/* RGPD - effacement du seul recueil, compte conservé. Distinct de
+   deleteCurrentUser() : retirer ses données financières ne doit pas obliger à
+   fermer son compte et à perdre sa progression dans l'Académie. */
+export async function deleteSituation(userId) {
+  const { error } = await supabase
+    .from('user_situation')
+    .delete()
+    .eq('user_id', userId);
+
+  if (error) throw error;
 }
 
 export async function getSession() {

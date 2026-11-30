@@ -16,6 +16,7 @@ import Home from './pages/Home';
 const Investir         = lazy(() => import('./pages/Investir'));
 const Academy          = lazy(() => import('./pages/Academy'));
 const Profile          = lazy(() => import('./pages/Profile'));
+const MaSituation      = lazy(() => import('./pages/MaSituation'));
 const TonProjet        = lazy(() => import('./pages/TonProjet'));
 const MentionsLegales  = lazy(() => import('./pages/Legal/MentionsLegales'));
 const CGU              = lazy(() => import('./pages/Legal/CGU'));
@@ -62,6 +63,9 @@ export default function App() {
                   un signet ou un lien existant. */}
               <Route path="/dashboard" element={<Navigate to="/academie" replace />} />
               <Route path="/profil" element={<RequireAuth defaultTab="login"><Profile /></RequireAuth>} />
+              {/* Recueil « Ma situation » : derrière authentification, comme
+                  toute page qui manipule des données personnelles. */}
+              <Route path="/ma-situation" element={<RequireAuth defaultTab="login"><MaSituation /></RequireAuth>} />
               {/* Redirige les anciens liens /ton-projet vers /investir - à conserver tant que des partages externes peuvent pointer cette URL */}
               <Route path="/ton-projet" element={<TonProjet />} />
               <Route path="/mentions-legales" element={<MentionsLegales />} />

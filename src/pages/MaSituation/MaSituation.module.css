@@ -1,0 +1,543 @@
+/* Page « Ma situation ».
+   La maquette fournie est sur fond clair ; le site est en thème sombre
+   (--color-bg #0f0518). On en reprend la structure, les libellés et la
+   hiérarchie visuelle, habillés des tokens du design system : un écran blanc
+   au milieu d'un site sombre se lirait comme une page étrangère. */
+
+.page {
+  min-height: 100vh;
+  padding-top: calc(var(--nav-height) + var(--space-8));
+  padding-bottom: var(--space-16);
+}
+
+.chargement {
+  color: var(--color-text-secondary);
+  padding: var(--space-12) 0;
+}
+
+/* ─── En-tête ─────────────────────────────────────────────────────────────── */
+
+.entete {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-6);
+  align-items: start;
+  margin-bottom: var(--space-8);
+}
+
+@media (min-width: 900px) {
+  .entete { grid-template-columns: minmax(0, 1fr) 320px; }
+}
+
+.eyebrow {
+  display: inline-block;
+  padding: var(--space-1) var(--space-3);
+  background: var(--color-primary-glow);
+  border-radius: var(--radius-full);
+  color: var(--color-primary-light);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  margin-bottom: var(--space-4);
+}
+
+.titre {
+  font-size: clamp(var(--text-3xl), 4vw, var(--text-5xl));
+  font-weight: var(--weight-extrabold);
+  letter-spacing: -0.03em;
+  margin-bottom: var(--space-3);
+}
+
+.intro {
+  color: var(--color-text-secondary);
+  max-width: 60ch;
+  line-height: 1.6;
+}
+
+.carteCompletion {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+}
+
+.completionHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.completionLabel {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.completionValeur {
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-extrabold);
+  color: var(--color-primary-light);
+}
+
+.jauge {
+  height: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.jaugeRemplie {
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-primary), var(--color-accent));
+  border-radius: var(--radius-full);
+  transition: width var(--transition-base);
+}
+
+.completionDetail {
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+/* ─── Stepper ─────────────────────────────────────────────────────────────── */
+
+.stepper {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+  margin-bottom: var(--space-6);
+}
+
+@media (min-width: 760px) {
+  .stepper { grid-template-columns: repeat(3, 1fr); }
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  text-align: left;
+  transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.step:not(:disabled):hover {
+  background: var(--color-surface-hover);
+  border-color: var(--color-border-active);
+}
+
+.stepCourant {
+  border-color: var(--color-primary);
+  background: var(--color-primary-glow);
+}
+
+.stepBloque {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.stepPuce {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+}
+
+.stepCourant .stepPuce {
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.stepComplet .stepPuce {
+  background: var(--color-accent);
+  color: var(--color-bg);
+}
+
+.stepTexte {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.stepTitre {
+  font-weight: var(--weight-semibold);
+  font-size: var(--text-sm);
+}
+
+.stepEtat {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+/* ─── Carte d'étape ───────────────────────────────────────────────────────── */
+
+.carteEtape {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+}
+
+.carteEtapeHead {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  padding-bottom: var(--space-5);
+  border-bottom: 1px solid var(--color-border);
+  margin-bottom: var(--space-6);
+}
+
+.etapeCompteur {
+  display: block;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-primary-light);
+  margin-bottom: var(--space-2);
+}
+
+.etapeTitre {
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.02em;
+}
+
+.etapeResume {
+  margin-top: var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+.badgeCompte {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-accent-glow);
+  border-radius: var(--radius-full);
+  color: var(--color-accent-light);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+/* ─── Champs ──────────────────────────────────────────────────────────────── */
+
+.champs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.blocCompte {
+  padding: var(--space-5);
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.blocCompteLegende {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 var(--space-2);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.blocCompteHint {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--color-text-muted);
+}
+
+.grille2 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+}
+
+@media (min-width: 640px) {
+  .grille2 { grid-template-columns: 1fr 1fr; }
+}
+
+.champ {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.labelRangee {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+.badgeAge {
+  padding: var(--space-1) var(--space-3);
+  background: var(--color-primary-glow);
+  border-radius: var(--radius-full);
+  color: var(--color-primary-light);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
+
+.input,
+.select {
+  width: 100%;
+  padding: var(--space-3);
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  font-size: var(--text-base);
+  font-family: inherit;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  outline: none;
+}
+
+.input:focus,
+.select:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-glow);
+}
+
+/* Chevron redessiné : l'habillage natif du select diffère d'un navigateur à
+   l'autre et ignore la couleur de texte du thème. La couleur reprend
+   --color-text-muted (#8079a0), qu'un data URI ne peut pas lire. */
+.select {
+  appearance: none;
+  padding-right: calc(var(--space-3) + 20px);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238079a0' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right var(--space-3) center;
+  cursor: pointer;
+}
+
+/* Pilules de choix unique (statut actuel) */
+.pilules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.pilule {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  transition: border-color var(--transition-fast), color var(--transition-fast), background var(--transition-fast);
+}
+
+.pilule:hover {
+  border-color: var(--color-border-active);
+  color: var(--color-text);
+}
+
+/* Le radio reste dans le DOM pour le clavier et les lecteurs d'écran : c'est
+   lui qui porte le rôle, le groupe et l'état coché. */
+.pilule input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.pilule:focus-within {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-glow);
+}
+
+.piluleActive {
+  background: var(--color-primary-glow);
+  border-color: var(--color-primary);
+  color: var(--color-text);
+}
+
+/* ─── Actions ─────────────────────────────────────────────────────────────── */
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  margin-top: var(--space-8);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border);
+}
+
+.actionPrincipale {
+  margin-left: auto;
+}
+
+.effacer {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  transition: color var(--transition-fast);
+}
+
+.effacer:hover:not(:disabled) {
+  color: var(--color-danger);
+}
+
+.confirmation {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+.confirmationTexte {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.erreur {
+  padding: var(--space-3) var(--space-4);
+  background: rgba(248, 113, 113, 0.1);
+  border: 1px solid rgba(248, 113, 113, 0.3);
+  border-radius: var(--radius-md);
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+  margin-bottom: var(--space-5);
+}
+
+/* ─── Synthèse ────────────────────────────────────────────────────────────── */
+
+.synthese {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-6);
+}
+
+@media (min-width: 900px) {
+  .synthese { grid-template-columns: repeat(3, 1fr); }
+}
+
+.syntheseBloc {
+  padding: var(--space-5);
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.syntheseTitre {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  color: var(--color-primary-light);
+  margin-bottom: var(--space-4);
+}
+
+.syntheseListe {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.syntheseLigne {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.syntheseCle {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.syntheseVal {
+  font-size: var(--text-sm);
+  color: var(--color-text);
+}
+
+.syntheseVide {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
+/* ─── Encart RGPD ─────────────────────────────────────────────────────────── */
+
+.encartRgpd {
+  display: flex;
+  gap: var(--space-4);
+  margin-top: var(--space-8);
+  padding: var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.encartIcone {
+  flex-shrink: 0;
+  color: var(--color-accent);
+  margin-top: 2px;
+}
+
+.encartTitre {
+  font-weight: var(--weight-semibold);
+  font-size: var(--text-sm);
+  margin-bottom: var(--space-2);
+}
+
+.encartTexte {
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  max-width: 80ch;
+}
+
+.lien {
+  color: var(--color-primary-light);
+  text-decoration: underline;
+}
+
+.lien:hover {
+  color: var(--color-text);
+}

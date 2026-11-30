@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import {
   CheckCircle, TrendingUp, Info, ArrowRight, Landmark, BarChart2, Percent, Shield, Rocket,
   Calendar, Lock, RotateCw, Wallet, Banknote, Sparkles, Hourglass, PiggyBank, Cookie,
@@ -1068,6 +1069,22 @@ function InlineBookingCTA() {
         <p className={styles.bookingDesc}>
           30 minutes, sans engagement - pour valider ta stratégie et optimiser ton contrat.
         </p>
+        {/* Avertissement explicatif demandé en réunion le 29/11/2026 : dire à
+            quoi sert le recueil AVANT que le rendez-vous soit pris, plutôt que
+            de laisser l'utilisateur découvrir après coup que ses réponses ont
+            été lues. Réservé aux connectés : pour les autres, l'emplacement
+            affiche déjà l'invitation à créer un compte. */}
+        {isAuthenticated && (
+          <p className={styles.bookingNote}>
+            <Info size={14} />
+            <span>
+              Le conseiller prépare l&apos;entretien à partir de ce que tu as rempli
+              dans <Link to="/ma-situation" className={styles.bookingNoteLink}>Ma situation</Link>.
+              Ces informations ne sont lues que par les conseillers Booster, et tu peux
+              les corriger ou les effacer à tout moment.
+            </span>
+          </p>
+        )}
       </div>
       <div className={styles.bookingSlot}>{slot}</div>
     </div>

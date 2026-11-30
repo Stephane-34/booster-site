@@ -14,6 +14,7 @@ const NAV_LINKS = [
   { label: 'Accueil',  to: '/',         cta: false, protected: false },
   { label: 'Investir', to: '/investir', cta: true,  protected: true  },
   { label: 'Académie', to: '/academie', cta: true,  protected: true  },
+  { label: 'Ma situation', to: '/ma-situation', cta: false, protected: true },
 ];
 
 export default function Header() {
