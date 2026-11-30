@@ -185,6 +185,8 @@ supabase/
 
 `/investir`, `/academie` et `/profil` sont protégées par `RequireAuth`.
 
+Les onglets de l'Académie vivent dans l'URL : `?onglet=semaine` (défaut, omis) · `progression` · `programme` · `bibliotheque` · `aide`. Un lien vers la Bibliothèque s'écrit donc `/academie?onglet=bibliotheque`.
+
 ---
 
 ## Base de données

@@ -26,6 +26,7 @@
    ne pas dériver aux changements d'heure). */
 
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   BookOpen, ChevronRight, ChevronLeft, CheckCircle, Lock, Unlock, Clock,
   Trophy, TrendingUp, Calendar, Gift, Library, FileText,
@@ -53,8 +54,42 @@ const DAY_MS = 24 * 60 * 60 * 1000;
    comptes "admin/testeur" - plus propre car par-utilisateur. */
 const TEST_MODE_UNLOCK_ALL = false;
 
+/* Onglet actif ↔ URL. Sans cette correspondance, /academie ouvrait toujours
+   « Ma semaine en cours » : impossible d'envoyer un lien vers la Bibliothèque,
+   et un simple rechargement de page ramenait l'utilisateur au début. C'est le
+   « la bibliothèque est inaccessible par les liens existants » remonté le
+   29/11/2026.
+
+   Les slugs sont en français comme les routes (/academie, /profil) et
+   resteront stables : ils circulent dans des liens partagés. */
+const SLUG_PAR_ONGLET = {
+  week:        'semaine',
+  progression: 'progression',
+  program:     'programme',
+  library:     'bibliotheque',
+  help:        'aide',
+};
+const ONGLET_PAR_SLUG = Object.fromEntries(
+  Object.entries(SLUG_PAR_ONGLET).map(([onglet, slug]) => [slug, onglet])
+);
+
 export default function Academy() {
-  const [section, setSection] = useState('week');
+  /* L'onglet n'est pas un état local : il est dérivé de l'URL, qui en est la
+     seule source de vérité. Un slug inconnu retombe sur la semaine en cours
+     plutôt que d'afficher une page vide. */
+  const [searchParams, setSearchParams] = useSearchParams();
+  const section = ONGLET_PAR_SLUG[searchParams.get('onglet')] ?? 'week';
+
+  /* `replace` pour les redirections internes (ouverture d'un module), afin de
+     ne pas empiler une entrée d'historique par clic : le bouton Retour du
+     navigateur doit ramener à la page précédente, pas rejouer les onglets. */
+  const setSection = useCallback((id, { replace = false } = {}) => {
+    const slug = SLUG_PAR_ONGLET[id];
+    /* La semaine en cours est l'onglet par défaut : on laisse /academie nu
+       plutôt que d'ajouter ?onglet=semaine, qui serait du bruit dans un lien
+       partagé. */
+    setSearchParams(id === 'week' || !slug ? {} : { onglet: slug }, { replace });
+  }, [setSearchParams]);
 
   /* Ouverture d'un module - remonté au niveau parent pour être accessible
      depuis n'importe quel onglet (dashboard "Ma semaine" mais aussi
@@ -68,7 +103,7 @@ export default function Academy() {
   const openModule = (id, tab = 'quiz') => {
     setActiveModule(id);
     setModuleTab(tab);
-    setSection('week');
+    setSection('week', { replace: true });
   };
 
   /* Changement d'onglet depuis le menu. On ferme le module ouvert : sans cela,
@@ -169,7 +204,7 @@ export default function Academy() {
               completed={completed}
               academy={academy}
               onOpenModule={openModule}
-              onGoToWeek={() => setSection('week')}
+              onGoToWeek={() => setSection('week', { replace: true })}
             />
           )}
           {section === 'help' && (
