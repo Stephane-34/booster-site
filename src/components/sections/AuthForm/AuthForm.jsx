@@ -1,19 +1,22 @@
 import { useState } from 'react';
-import { Eye, EyeOff, Mail, Lock, User, ArrowLeft, CheckCircle, Calendar, Phone } from 'lucide-react';
+import { Eye, EyeOff, Mail, Lock, User, ArrowLeft, CheckCircle, Calendar, Phone, GraduationCap } from 'lucide-react';
 import Button from '../../ui/Button/Button';
 import { signIn, signUp, resetPassword } from '../../../services/supabase';
+import { ECOLES, ECOLE_AUCUNE } from '../../../data/ecoles';
 import styles from './AuthForm.module.css';
 
-/* Champs de l'inscription (voir migration 20260804000001_profile_signup_fields) :
-   civilité, nom/prénom, date de naissance, téléphone, email, mot de passe,
-   opt-in newsletter (non obligatoire). L'âge n'est plus saisi manuellement ;
-   il est dérivé de birth_date côté trigger Supabase. */
+/* Champs de l'inscription (voir migrations 20260804000001_profile_signup_fields
+   et 20261130000001_profile_ecole_origine) : civilité, nom/prénom, date de
+   naissance, téléphone, école d'origine, email, mot de passe, opt-in
+   newsletter (non obligatoire). L'âge n'est plus saisi manuellement ; il est
+   dérivé de birth_date côté trigger Supabase. */
 const INITIAL_FIELDS = {
   gender:         '',
   firstName:      '',
   lastName:       '',
   birthDate:      '',
   phone:          '',
+  school:         '',
   email:          '',
   password:       '',
   newsletterOptIn: false,
@@ -81,6 +84,13 @@ export default function AuthForm({ defaultTab = 'login', onTabChange, onSuccess 
           setError('Tu dois avoir au moins 15 ans pour créer un compte.');
           return;
         }
+        /* Le champ école est obligatoire, « Aucune de ces écoles » étant une
+           réponse valide : sans cela, un champ laissé vide par distraction
+           serait indiscernable d'un utilisateur hors partenariat. */
+        if (!fields.school) {
+          setError('Indique ton école, ou choisis « Aucune de ces écoles ».');
+          return;
+        }
 
         const result = await signUp(fields.email, fields.password, {
           firstName:       fields.firstName.trim(),
@@ -88,6 +98,7 @@ export default function AuthForm({ defaultTab = 'login', onTabChange, onSuccess 
           gender:          fields.gender,
           birthDate:       fields.birthDate,
           phone:           fields.phone.trim() || null,
+          school:          fields.school,
           newsletterOptIn: fields.newsletterOptIn,
         });
         /* Si Supabase a posé une session (Confirm email = OFF), on ferme le modal - l'AuthContext
@@ -328,6 +339,28 @@ export default function AuthForm({ defaultTab = 'login', onTabChange, onSuccess 
                     autoComplete="tel"
                   />
                 </div>
+              </div>
+            </div>
+
+            {/* École d'origine - rattache le prospect à un partenariat.
+                Obligatoire, avec « Aucune de ces écoles » comme sortie. */}
+            <div className={styles.field}>
+              <label htmlFor="auth-school" className={styles.label}>École</label>
+              <div className={styles.inputWrapper}>
+                <GraduationCap size={16} className={styles.inputIcon} />
+                <select
+                  id="auth-school"
+                  className={styles.select}
+                  value={fields.school}
+                  onChange={updateField('school')}
+                  required
+                >
+                  <option value="" disabled>Sélectionne ton école</option>
+                  {ECOLES.map((ecole) => (
+                    <option key={ecole.code} value={ecole.code}>{ecole.nom}</option>
+                  ))}
+                  <option value={ECOLE_AUCUNE}>Aucune de ces écoles</option>
+                </select>
               </div>
             </div>
           </>

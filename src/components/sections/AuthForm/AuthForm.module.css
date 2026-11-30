@@ -294,3 +294,37 @@
   line-height: 1.6;
   max-width: 280px;
 }
+
+/* Select — même gabarit que .input, avec la flèche native masquée et redessinée
+   en SVG inline : les navigateurs ne stylent pas l'habillage par défaut de
+   manière homogène, et celui de Safari ignore la couleur de texte du thème.
+   padding-right réservé à la flèche pour qu'un libellé long ne passe pas
+   dessous. */
+.select {
+  width: 100%;
+  padding: var(--space-3) calc(var(--space-4) + 20px) var(--space-3) calc(var(--space-4) + 16px + var(--space-3));
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  font-size: var(--text-base);
+  font-family: inherit;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  outline: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238079a0' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right var(--space-4) center;
+  cursor: pointer;
+}
+
+.select:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-glow);
+}
+
+/* Tant qu'aucune école n'est choisie, le libellé d'invite prend la couleur
+   d'un placeholder plutôt que celle d'une valeur saisie. */
+.select:invalid {
+  color: var(--color-text-muted);
+}

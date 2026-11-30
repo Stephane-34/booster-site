@@ -155,6 +155,8 @@ src/
   hooks/
     useAcademyProgress.js progression de l'Académie
     useQuiz.js
+  data/
+    ecoles.js             écoles partenaires proposées à l'inscription
   pages/                  une route = un dossier
     Academy/
       data.js             métadonnées des 26 semaines, guides, fiches mémo
@@ -169,7 +171,7 @@ src/
     calculators.js        simulateurs financiers
 supabase/
   config.toml             configuration auth, poussée par `config push`
-  migrations/             13 migrations SQL
+  migrations/             14 migrations SQL
   templates/              3 templates d'email HTML
 ```
 
@@ -191,7 +193,7 @@ supabase/
 
 | Table | Contenu |
 |---|---|
-| `profiles` | profil étendu, `academy_start_date` (lundi de démarrage) |
+| `profiles` | profil étendu, `school` (école d'origine), `academy_start_date` (lundi de démarrage) |
 | `academy_quiz_results` | un résultat par (utilisateur × module) |
 | `user_progress` | compteurs agrégés |
 | `quiz_questions` | corpus en base (inutilisé : le corpus vit dans le code) |

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { User, Mail, Lock, LogOut, ShieldAlert, Calendar, Phone, Download, Trash2 } from 'lucide-react';
+import { User, Mail, Lock, LogOut, ShieldAlert, Calendar, Phone, Download, Trash2, GraduationCap } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Button from '../../components/ui/Button/Button';
 import Modal from '../../components/ui/Modal/Modal';
@@ -8,6 +8,7 @@ import {
   updateProfile, updateEmail, updatePassword,
   deleteCurrentUser, exportUserData,
 } from '../../services/supabase';
+import { ECOLES, ECOLE_AUCUNE } from '../../data/ecoles';
 import styles from './Profile.module.css';
 
 export default function Profile() {
@@ -35,7 +36,7 @@ export default function Profile() {
 }
 
 /* ─── Carte 1 : identité complète (civilité, nom/prénom, date de naissance,
-       téléphone, newsletter opt-in). Reprend les champs du formulaire
+       téléphone, école, newsletter opt-in). Reprend les champs du formulaire
        d'inscription enrichi pour permettre aux utilisateurs existants (créés
        avant la migration) de compléter les données manquantes. ─────────── */
 function ProfileCard({ user, profile, onSaved }) {
@@ -45,6 +46,7 @@ function ProfileCard({ user, profile, onSaved }) {
   const [lastName,        setLastName]        = useState('');
   const [birthDate,       setBirthDate]       = useState('');
   const [phone,           setPhone]           = useState('');
+  const [school,          setSchool]          = useState('');
   const [newsletterOptIn, setNewsletterOptIn] = useState(false);
   const [status,          setStatus]          = useState({ type: null, msg: '' });
   const [loading,         setLoading]         = useState(false);
@@ -58,6 +60,7 @@ function ProfileCard({ user, profile, onSaved }) {
     setLastName       (profile?.last_name         ?? fallback.last_name       ?? '');
     setBirthDate      (profile?.birth_date        ?? fallback.birth_date      ?? '');
     setPhone          (profile?.phone             ?? fallback.phone           ?? '');
+    setSchool         (profile?.school            ?? fallback.school          ?? '');
     setNewsletterOptIn(!!profile?.newsletter_opt_in);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile, user]);
@@ -92,6 +95,7 @@ function ProfileCard({ user, profile, onSaved }) {
         gender:          gender || null,
         birthDate:       birthDate || null,
         phone:           phone.trim() || null,
+        school:          school || null,
         newsletterOptIn,
       });
       await onSaved?.();
@@ -174,6 +178,25 @@ function ProfileCard({ user, profile, onSaved }) {
               onChange={(e) => setPhone(e.target.value)}
               autoComplete="tel" />
           </div>
+        </div>
+
+        {/* École d'origine. Laissée facultative ici, contrairement à
+            l'inscription : les comptes créés avant le 30/11/2026 ont un
+            `school` nul, et rien ne justifie de bloquer l'enregistrement du
+            reste du profil tant qu'ils ne l'ont pas renseignée. */}
+        <div className={styles.field}>
+          <label htmlFor="prof-school" className={styles.label}>
+            <GraduationCap size={14} /> École
+          </label>
+          <select id="prof-school" className={styles.select}
+            value={school}
+            onChange={(e) => setSchool(e.target.value)}>
+            <option value="">Non renseignée</option>
+            {ECOLES.map((ecole) => (
+              <option key={ecole.code} value={ecole.code}>{ecole.nom}</option>
+            ))}
+            <option value={ECOLE_AUCUNE}>Aucune de ces écoles</option>
+          </select>
         </div>
 
         <label className={styles.checkboxRow}>

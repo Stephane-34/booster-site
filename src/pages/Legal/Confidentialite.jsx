@@ -7,7 +7,7 @@ export default function Confidentialite() {
         <header className={styles.header}>
           <span className={styles.tag}>Légal</span>
           <h1 className={styles.title}>Politique de confidentialité</h1>
-          <p className={styles.date}>Dernière mise à jour : 5 août 2026</p>
+          <p className={styles.date}>Dernière mise à jour : 30 novembre 2026</p>
         </header>
 
         <article className={styles.body}>
@@ -33,7 +33,8 @@ export default function Confidentialite() {
           <ul>
             <li>
               <strong>Compte & identité :</strong> civilité (M./Mme), prénom, nom,
-              date de naissance, adresse e-mail, numéro de téléphone, mot de passe (haché).
+              date de naissance, adresse e-mail, numéro de téléphone, école d'origine,
+              mot de passe (haché).
             </li>
             <li>
               <strong>Préférence marketing :</strong> opt-in newsletter (facultatif,

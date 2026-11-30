@@ -24,7 +24,7 @@ export async function signIn(email, password) {
 }
 
 export async function signUp(email, password, {
-  firstName, lastName, gender, birthDate, phone, newsletterOptIn,
+  firstName, lastName, gender, birthDate, phone, newsletterOptIn, school,
 }) {
   const { data, error } = await supabase.auth.signUp({
     email,
@@ -39,6 +39,8 @@ export async function signUp(email, password, {
         birth_date: birthDate ?? null,
         phone:      phone ?? null,
         newsletter_opt_in: newsletterOptIn ? 'true' : 'false',
+        /* Code de l'école d'origine, ou 'aucune' (cf. src/data/ecoles.js). */
+        school:     school ?? null,
         /* full_name conservé pour compat ascendante du trigger handle_new_user */
         full_name:  [firstName, lastName].filter(Boolean).join(' '),
       },
@@ -55,7 +57,7 @@ export async function signUp(email, password, {
 export async function getProfile(userId) {
   const { data, error } = await supabase
     .from('profiles')
-    .select('first_name, last_name, age, full_name, plan, academy_start_date, gender, birth_date, phone, newsletter_opt_in')
+    .select('first_name, last_name, age, full_name, plan, academy_start_date, gender, birth_date, phone, newsletter_opt_in, school')
     .eq('id', userId)
     .single();
 
@@ -68,7 +70,7 @@ export async function getProfile(userId) {
    valeurs existantes intactes). Synchronise aussi le user_metadata Supabase
    pour que firstName soit dispo immédiatement après login. */
 export async function updateProfile(userId, {
-  firstName, lastName, gender, birthDate, phone, newsletterOptIn,
+  firstName, lastName, gender, birthDate, phone, newsletterOptIn, school,
 }) {
   /* Recalcule l'âge à partir de birth_date pour rester cohérent avec le
      trigger d'inscription. Ne l'écrit que si birthDate est fourni. */
@@ -94,6 +96,7 @@ export async function updateProfile(userId, {
     ...(age       !== null            && { age }),
     ...(phone     !== undefined       && { phone: phone || null }),
     ...(newsletterOptIn !== undefined && { newsletter_opt_in: !!newsletterOptIn }),
+    ...(school    !== undefined       && { school: school || null }),
   };
 
   const { error: profileError } = await supabase
@@ -111,6 +114,7 @@ export async function updateProfile(userId, {
     ...(gender    !== undefined && { gender }),
     ...(birthDate !== undefined && { birth_date: birthDate || null }),
     ...(phone     !== undefined && { phone: phone || null }),
+    ...(school    !== undefined && { school: school || null }),
   };
   const { error: userError } = await supabase.auth.updateUser({ data: metaPatch });
   if (userError) throw userError;
