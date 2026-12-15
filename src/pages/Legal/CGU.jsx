@@ -7,7 +7,7 @@ export default function CGU() {
         <header className={styles.header}>
           <span className={styles.tag}>Légal</span>
           <h1 className={styles.title}>Conditions générales d'utilisation</h1>
-          <p className={styles.date}>Version en vigueur au 1er janvier 2026</p>
+          <p className={styles.date}>Version en vigueur au 14 décembre 2026</p>
         </header>
 
         <article className={styles.body}>
@@ -15,8 +15,10 @@ export default function CGU() {
           <p>
             Les présentes Conditions Générales d'Utilisation (CGU) régissent l'accès et
             l'utilisation de la plateforme Booster, accessible à l'adresse{' '}
-            <a href="https://boosterfintech.com">boosterfintech.com</a>, exploitée par Booster S.A.,
-            société anonyme de droit luxembourgeois (RCS Luxembourg B 123456).
+            <a href="https://boosterfintech.com">boosterfintech.com</a>, exploitée par
+            Boosterfintech, société par actions simplifiée au capital de 1 000 €,
+            immatriculée au R.C.S. de Paris sous le numéro 133 817 270, dont le siège
+            social est situé 47 rue Vivienne, 75002 Paris.
           </p>
           <p>
             En créant un compte ou en utilisant les services Booster, vous acceptez
@@ -36,17 +38,19 @@ export default function CGU() {
               l'évolution d'un capital selon différents paramètres.
             </li>
             <li>
-              Une <strong>mise en relation</strong> avec des conseillers en gestion de
-              patrimoine pour l'ouverture et le suivi de contrats d'assurance-vie luxembourgeois.
+              Une <strong>mise en relation</strong>, à votre demande, avec des professionnels
+              partenaires exerçant sous leurs propres statuts et habilitations.
             </li>
           </ul>
 
           <div className={styles.infoBox}>
             <p>
-              <strong>Important :</strong> Booster est un intermédiaire en assurance. Le service
-              ne constitue pas un conseil en investissement au sens de la directive MIF II.
-              Toute décision d'investissement vous appartient et doit être prise en tenant
-              compte de votre situation personnelle.
+              <strong>Important :</strong> Boosterfintech exerce une activité de formation et
+              d'apport d'affaires. Elle n'est ni conseiller en investissements financiers, ni
+              courtier en assurance, et ne dispose d'aucun agrément à ce titre. Le service ne
+              constitue pas un conseil en investissement au sens de la directive MIF II. Toute
+              décision d'investissement vous appartient et doit être prise en tenant compte de
+              votre situation personnelle.
             </p>
           </div>
 
@@ -66,7 +70,7 @@ export default function CGU() {
           <h3>3.3 Exactitude des informations</h3>
           <p>
             Vous vous engagez à fournir des informations exactes, complètes et à les maintenir
-            à jour. Booster S.A. se réserve le droit de suspendre tout compte pour lequel
+            à jour. Boosterfintech se réserve le droit de suspendre tout compte pour lequel
             des informations fausses ou frauduleuses auraient été communiquées.
           </p>
 
@@ -104,7 +108,7 @@ export default function CGU() {
             </tbody>
           </table>
           <p>
-            Les tarifs sont indiqués TTC. Booster S.A. se réserve le droit de modifier
+            Les tarifs sont indiqués TTC. Boosterfintech se réserve le droit de modifier
             ses tarifs avec un préavis de 30 jours notifié par e-mail.
           </p>
 
@@ -122,10 +126,10 @@ export default function CGU() {
           <p>
             La plateforme Booster, son interface, ses contenus pédagogiques (textes, quiz,
             vidéos, illustrations) et son code source sont la propriété exclusive de
-            Booster S.A. et sont protégés par le droit de la propriété intellectuelle.
+            Boosterfintech et sont protégés par le droit de la propriété intellectuelle.
           </p>
           <p>
-            Booster S.A. vous accorde une licence personnelle, non exclusive, non transférable
+            Boosterfintech vous accorde une licence personnelle, non exclusive, non transférable
             et révocable d'utilisation du service dans le cadre des présentes CGU. Toute
             autre utilisation est strictement interdite.
           </p>
@@ -133,12 +137,12 @@ export default function CGU() {
           <h2>7. Limitation de responsabilité</h2>
           <p>
             Le simulateur et les contenus éducatifs de Booster sont fournis à titre indicatif.
-            Ils ne constituent pas un conseil en investissement personnalisé. Booster S.A.
-            ne saurait être tenu responsable des décisions d'investissement prises sur la
+            Ils ne constituent pas un conseil en investissement personnalisé. Boosterfintech
+            ne saurait être tenue responsable des décisions d'investissement prises sur la
             base de ces informations.
           </p>
           <p>
-            Booster S.A. s'efforce d'assurer la disponibilité continue du service mais ne
+            Boosterfintech s'efforce d'assurer la disponibilité continue du service mais ne
             garantit pas une disponibilité ininterrompue. En cas d'interruption pour
             maintenance ou incident technique, aucune compensation ne sera due.
           </p>
@@ -149,29 +153,29 @@ export default function CGU() {
             espace personnel, ou par courrier adressé au siège social.
           </p>
           <p>
-            Booster S.A. se réserve le droit de suspendre ou supprimer tout compte en cas
+            Boosterfintech se réserve le droit de suspendre ou supprimer tout compte en cas
             de violation des présentes CGU, sans préavis ni remboursement.
           </p>
 
           <h2>9. Modification des CGU</h2>
           <p>
-            Booster S.A. peut modifier les présentes CGU à tout moment. Les modifications
+            Boosterfintech peut modifier les présentes CGU à tout moment. Les modifications
             entrent en vigueur 30 jours après leur notification par e-mail. La poursuite
             de l'utilisation du service après cette période vaut acceptation des nouvelles conditions.
           </p>
 
           <h2>10. Droit applicable et juridiction</h2>
           <p>
-            Les présentes CGU sont soumises au droit luxembourgeois. Tout litige relatif
-            à leur interprétation ou exécution sera soumis à la compétence exclusive des
-            tribunaux de Luxembourg-Ville, sauf disposition impérative contraire applicable
-            aux consommateurs résidant dans un État membre de l'Union européenne.
+            Les présentes CGU sont soumises au droit français. En cas de différend, une
+            solution amiable sera recherchée avant toute action judiciaire. À défaut, le
+            litige pourra être porté devant les juridictions françaises compétentes, sans
+            préjudice des règles protectrices applicables aux consommateurs.
           </p>
 
           <h2>Contact</h2>
           <p>
             Pour toute question relative aux présentes CGU, écrivez-nous au siège
-            social : 2, Rue du Fort Bourbon, L-1249 Luxembourg.
+            social : 47 rue Vivienne, 75002 Paris.
           </p>
         </article>
       </div>

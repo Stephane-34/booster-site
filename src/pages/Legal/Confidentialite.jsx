@@ -7,23 +7,23 @@ export default function Confidentialite() {
         <header className={styles.header}>
           <span className={styles.tag}>Légal</span>
           <h1 className={styles.title}>Politique de confidentialité</h1>
-          <p className={styles.date}>Dernière mise à jour : 30 novembre 2026</p>
+          <p className={styles.date}>Dernière mise à jour : 14 décembre 2026</p>
         </header>
 
         <article className={styles.body}>
           <div className={styles.infoBox}>
             <p>
-              Booster S.A. s'engage à protéger vos données personnelles conformément au
+              Boosterfintech s'engage à protéger vos données personnelles conformément au
               Règlement Général sur la Protection des Données (RGPD - Règlement UE 2016/679)
-              et à la législation luxembourgeoise applicable.
+              et à la loi Informatique et Libertés.
             </p>
           </div>
 
           <h2>1. Responsable du traitement</h2>
           <p>
-            <strong>Booster S.A.</strong><br />
-            2, Rue du Fort Bourbon, L-1249 Luxembourg<br />
-            RCS Luxembourg : B 123456<br />
+            <strong>Boosterfintech</strong><br />
+            Société par actions simplifiée - 47 rue Vivienne, 75002 Paris<br />
+            R.C.S. Paris : 133 817 270<br />
             Contact du délégué à la protection des données : par courrier à
             l'adresse ci-dessus, mention « DPO »
           </p>
@@ -41,13 +41,21 @@ export default function Confidentialite() {
               non nécessaire pour utiliser le service).
             </li>
             <li>
-              <strong>Profil investisseur :</strong> statut, situation familiale, ville
-              de résidence, type de logement, puis par tranches vos revenus, charges,
-              épargne et patrimoine, ainsi que votre objectif principal. Ces informations
+              <strong>Profil investisseur :</strong> statut, situation familiale, nombre
+              d'enfants à charge, ville de résidence, type de logement, puis vos revenus,
+              charges, épargne, versements sur un plan d'épargne retraite, dépenses ouvrant
+              droit à un crédit d'impôt, patrimoine et crédits en cours. Ces informations
               sont renseignées volontairement dans la page « Ma situation » ou lors de la
-              prise de rendez-vous avec un conseiller. Aucun montant exact n'est demandé,
-              chaque question financière peut rester sans réponse, et l'ensemble peut être
-              effacé sans supprimer votre compte.
+              prise de rendez-vous avec un conseiller. Aucun champ n'est obligatoire,
+              et l'ensemble peut être effacé sans supprimer votre compte.
+            </li>
+            <li>
+              <strong>Données relatives à votre conjoint ou partenaire :</strong> si vous
+              déclarez vivre en couple, la page « Ma situation » vous permet de renseigner
+              ses nom, prénom, date de naissance, statut, revenus et versements sur un plan
+              d'épargne retraite. Ces données concernent une personne qui n'a pas de compte
+              chez nous : informez-la de cette collecte. Elle dispose des mêmes droits que
+              vous et peut en demander l'effacement en nous écrivant.
             </li>
             <li>
               <strong>Communications :</strong> messages échangés avec nos conseillers.
@@ -127,7 +135,7 @@ export default function Confidentialite() {
               3 ans après fermeture du compte.
             </li>
             <li>
-              <strong>Données financières :</strong> 10 ans (obligation légale KYC/AML).
+              <strong>Données comptables et de facturation :</strong> 10 ans (obligation légale).
             </li>
             <li>
               <strong>Logs de connexion :</strong> 12 mois.
@@ -153,11 +161,13 @@ export default function Confidentialite() {
               l'Union européenne), HubSpot (CRM et prise de RDV).
             </li>
             <li>
-              <strong>Partenaires financiers :</strong> compagnies d'assurance luxembourgeoises
-              dans le cadre de l'ouverture de contrats.
+              <strong>Professionnels partenaires :</strong> conseillers et prestataires
+              auxquels vous demandez à être mis en relation. Ils ne reçoivent vos données
+              que si vous sollicitez un rendez-vous, et exercent sous leur propre
+              responsabilité de responsable de traitement.
             </li>
             <li>
-              <strong>Autorités compétentes :</strong> en cas d'obligation légale (CSSF, autorités fiscales).
+              <strong>Autorités compétentes :</strong> en cas d'obligation légale (administration fiscale, autorité judiciaire).
             </li>
           </ul>
           <p>
@@ -194,11 +204,11 @@ export default function Confidentialite() {
           </ul>
           <p>
             Pour tout autre exercice de vos droits, adressez votre demande par
-            courrier au siège social (2, Rue du Fort Bourbon, L-1249 Luxembourg), mention « DPO ». Nous répondrons
+            courrier au siège social (47 rue Vivienne, 75002 Paris), mention « DPO ». Nous répondrons
             dans un délai d'un mois. En cas de réponse insatisfaisante, vous pouvez
             introduire une réclamation auprès de la{' '}
-            <strong>Commission Nationale pour la Protection des Données (CNPD)</strong>{' '}
-            au Luxembourg ou de la <strong>CNIL</strong> en France.
+            <strong>Commission Nationale de l'Informatique et des Libertés (CNIL)</strong>,
+            3 place de Fontenoy, 75007 Paris.
           </p>
 
           <h2>7. Cookies</h2>
@@ -226,7 +236,7 @@ export default function Confidentialite() {
 
           <h2>8. Sécurité</h2>
           <p>
-            Booster S.A. met en œuvre des mesures techniques et organisationnelles adaptées
+            Boosterfintech met en œuvre des mesures techniques et organisationnelles adaptées
             pour protéger vos données : chiffrement en transit (TLS 1.3), chiffrement
             au repos, accès restreint aux données personnelles, surveillance des accès.
           </p>
