@@ -16,10 +16,14 @@
  *   - un ordre reproductible est vérifiable et testable, là où Math.random()
  *     rend tout diagnostic impossible.
  *
- * Ce qui reste hors de portée : la LONGUEUR des réponses. Dans 92 % des
- * questions, la bonne réponse est la plus longue des quatre (86 caractères
- * d'écart en moyenne avec les autres). Permuter ne change rien à ce
- * second repère, qui demande une réécriture du corpus lui-même.
+ * Le second repère, la LONGUEUR des réponses, ne se corrigeait pas ici :
+ * permuter ne change pas le nombre de caractères. Il a été traité à la
+ * source, en réécrivant les options du corpus (décembre 2026). La bonne
+ * réponse était alors la plus longue dans 94 % des questions, avec 86
+ * caractères d'écart moyen ; elle l'est aujourd'hui dans 25 % des cas (le
+ * niveau du hasard, puisqu'il y a quatre options) pour 1 caractère d'écart.
+ * Viser 0 % aurait créé le repère inverse : « la plus longue n'est jamais
+ * la bonne ».
  */
 
 /* xmur3 : transforme une chaîne en graine 32 bits. */

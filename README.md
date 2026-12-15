@@ -282,7 +282,7 @@ Même logique pour le samedi : `recapDeLaSemaine()` compose, pour les semaines s
 
 `melangerQuestions()` (dans `utils/quizShuffle.js`) permute les options avant affichage. Le corpus place la bonne réponse en B une fois sur deux ; après permutation, les quatre positions tombent à 25 %. Le mélange est déterministe (graine = identifiant du module + rang de la question) : un re-rendu ne réordonne rien sous le doigt de l'utilisateur, et refaire un quiz retrouve le même ordre.
 
-> **Le second repère reste entier :** dans 92 % des questions, la bonne réponse est la **plus longue** des quatre, avec 86 caractères d'écart moyen. Permuter n'y change rien ; seule une réécriture du corpus le corrigerait.
+> **Le second repère, la longueur, a été traité à la source.** La bonne réponse était la **plus longue** des quatre dans 94 % des questions, avec 86 caractères d'écart moyen : permuter n'y changeait rien. Les options des 26 semaines ont donc été réécrites en décembre 2026, sans toucher aux énoncés, aux bonnes réponses ni aux explications. La bonne réponse est aujourd'hui la plus longue dans 25 % des cas, pour 1 caractère d'écart moyen. Viser 0 % aurait créé le repère inverse : « la plus longue n'est jamais la bonne ».
 
 ### Chargement des questions
 
@@ -334,8 +334,9 @@ La CSP autorise nommément Google Fonts, l'API Supabase et l'iframe HubSpot. **T
 |---|---|
 | **Validation réglementaire** | la frontière entre éducation financière et conseil en investissement (statut CIF, AMF) n'a pas été validée par un professionnel |
 | **Exactitude du corpus** | seule la structure des 1560 questions a été vérifiée, pas le fond de chacune |
-| **Doublons de contenu** | 5 paires de modules posent les mêmes questions (S6/S7 mercredi et jeudi, S10/S12 jeudi, vendredi et samedi) — vient du document source |
-| **Équilibre des réponses** | position corrigée par le mélange (25 % par option) ; la bonne réponse reste la plus longue dans 92 % des questions, ce qui demande une réécriture du corpus |
+| **Explications par option** | le champ `explications` (une explication par réponse, non affiché à ce jour) a été rédigé pour la formulation d'origine des options : à relire avant de l'afficher |
+| **Doublons de contenu** | 6 paires de modules posent les mêmes questions, soit 58 des 1560 (S6/S7 mercredi et jeudi ; S10/S12 mercredi, jeudi, vendredi et samedi) — vient du document source |
+| **Équilibre des réponses** | position corrigée par le mélange (25 % par option), longueur corrigée par la réécriture des options (25 %, 1 caractère d'écart moyen) |
 | **Contenu** | 26 semaines sur 52 ; 2 guides sur 26 |
 | **Adresses de contact** | aucune boîte `@boosterfintech.com` n'existe : les pages légales renvoient au courrier postal |
 | **Quota Resend** | 100 emails/jour en plan gratuit |
