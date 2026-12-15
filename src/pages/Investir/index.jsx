@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   CheckCircle, TrendingUp, Info, ArrowRight, Landmark, BarChart2, Percent, Shield, Rocket,
   Calendar, Lock, RotateCw, Wallet, Banknote, Sparkles, Hourglass, PiggyBank, Cookie,
+  ClipboardList,
 } from 'lucide-react';
 import { getCookieConsent } from '../../components/layout/CookieBanner/CookieBanner';
 import clsx from 'clsx';
@@ -1079,12 +1080,22 @@ function InlineBookingCTA() {
             <Info size={14} />
             <span>
               Le conseiller prépare l&apos;entretien à partir de ce que tu as rempli
-              dans <Link to="/ma-situation" className={styles.bookingNoteLink}>Ma situation</Link>.
-              Ces informations ne sont lues que par les conseillers Booster, et tu peux
-              les corriger ou les effacer à tout moment.
+              dans Ma situation. Ces informations ne sont lues que par les conseillers
+              Booster, et tu peux les corriger ou les effacer à tout moment.
             </span>
           </p>
         )}
+
+        {/* Le recueil mis au même niveau que la prise de rendez-vous : les deux
+            vont ensemble, un entretien préparé valant mieux qu'un entretien où
+            l'on repart de zéro. Bouton plutôt que lien dans le texte, pour qu'il
+            se voie depuis le bas de page où l'on arrive directement. */}
+        <div className={styles.bookingActions}>
+          <Button variant="outline" size="md" as={Link} to="/ma-situation">
+            <ClipboardList size={16} />
+            Compléter ma situation
+          </Button>
+        </div>
       </div>
       <div className={styles.bookingSlot}>{slot}</div>
     </div>
