@@ -282,10 +282,24 @@
   .grille2 { grid-template-columns: 1fr 1fr; }
 }
 
+/* Les groupes de champs sont des <fieldset> : sans cette remise à zéro, le
+   navigateur dessine autour de chacun son cadre en relief, clair sur notre
+   fond sombre. `min-inline-size: 0` neutralise la largeur minimale implicite
+   du fieldset, qui déborde des grilles sinon. */
+.champ,
+.blocCompte,
+.blocOption,
+.blocConjoint {
+  margin: 0;
+  min-inline-size: 0;
+}
+
 .champ {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  border: 0;
+  padding: 0;
 }
 
 .labelRangee {
@@ -326,6 +340,13 @@
   font-family: inherit;
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
   outline: none;
+}
+
+/* Le fond des options est hérité de façon inégale d'un navigateur à l'autre :
+   on le pose explicitement pour que la liste ouverte reste lisible. */
+.select option {
+  background: var(--color-bg-secondary);
+  color: var(--color-text);
 }
 
 .input:focus,
@@ -893,6 +914,12 @@
 /* Impression de la fiche : le fond sombre du site vide une cartouche d'encre
    pour rien, et les boutons n'ont aucun sens sur papier. */
 @media print {
+  /* La page déclare color-scheme: dark ; à l'impression on repasse en clair,
+     sinon les contrôles et les fonds restent sombres sur le papier. */
+  .page {
+    color-scheme: light;
+  }
+
   .syntheseHeadActions,
   .actions {
     display: none;

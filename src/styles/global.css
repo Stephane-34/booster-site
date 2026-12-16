@@ -1,5 +1,12 @@
 /* Variables CSS globales - design system Booster */
 :root {
+  /* Le site n'existe qu'en sombre : il faut le dire au navigateur, sinon les
+     contrôles natifs (listes déroulantes, sélecteur de date, flèches des
+     champs numériques) sont dessinés avec la palette claire par défaut, et
+     leur texte ressort en noir sur nos fonds sombres. Corrige aussi la couleur
+     des barres de défilement et du curseur de saisie. */
+  color-scheme: dark;
+
   /* Couleurs */
   --color-bg: #0f0518;
   --color-bg-secondary: #160a24;
