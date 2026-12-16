@@ -281,6 +281,7 @@ export function horizonRetraite(dateISO) {
   const ageExact = (aujourdhui.getTime() - naissance.getTime()) / (365.2425 * 24 * 60 * 60 * 1000);
 
   return {
+    ageActuel: Math.max(0, Math.floor(ageExact)),
     anneeCible: annee + 67,
     annees: Math.floor(moisRestants / 12),
     mois: moisRestants % 12,
