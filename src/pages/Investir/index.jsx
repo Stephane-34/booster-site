@@ -237,6 +237,7 @@ const PROJECT_TABS = [
 
 function ProjectTabs({ onCTAClick, ctaLabel }) {
   const [active, setActive] = useState('epargner');
+  const { isAuthenticated } = useAuth();
 
   return (
     <section className={styles.projectSection}>
@@ -274,10 +275,23 @@ function ProjectTabs({ onCTAClick, ctaLabel }) {
             Un conseiller analyse votre situation gratuitement et vous propose
             la stratégie la plus adaptée à votre projet.
           </p>
-          <Button variant="accent" size="lg" onClick={onCTAClick}>
-            <CheckCircle size={18} />
-            {ctaLabel}
-          </Button>
+          {/* Les deux actions côte à côte, demandé en réunion le 29/11/2026 :
+              remplir son recueil et prendre rendez-vous vont ensemble, un
+              entretien préparé valant mieux qu'un entretien où le conseiller
+              repart de zéro. Le recueil n'a de sens qu'une fois le compte
+              créé, d'où son affichage réservé aux connectés. */}
+          <div className={styles.projectCtaActions}>
+            <Button variant="accent" size="lg" onClick={onCTAClick}>
+              <CheckCircle size={18} />
+              {ctaLabel}
+            </Button>
+            {isAuthenticated && (
+              <Button variant="outline" size="lg" as={Link} to="/ma-situation">
+                <ClipboardList size={18} />
+                Ma situation
+              </Button>
+            )}
+          </div>
         </div>
       </div>
     </section>
@@ -1080,22 +1094,12 @@ function InlineBookingCTA() {
             <Info size={14} />
             <span>
               Le conseiller prépare l&apos;entretien à partir de ce que tu as rempli
-              dans Ma situation. Ces informations ne sont lues que par les conseillers
-              Booster, et tu peux les corriger ou les effacer à tout moment.
+              dans <Link to="/ma-situation" className={styles.bookingNoteLink}>Ma situation</Link>.
+              Ces informations ne sont lues que par les conseillers Booster, et tu peux
+              les corriger ou les effacer à tout moment.
             </span>
           </p>
         )}
-
-        {/* Le recueil mis au même niveau que la prise de rendez-vous : les deux
-            vont ensemble, un entretien préparé valant mieux qu'un entretien où
-            l'on repart de zéro. Bouton plutôt que lien dans le texte, pour qu'il
-            se voie depuis le bas de page où l'on arrive directement. */}
-        <div className={styles.bookingActions}>
-          <Button variant="outline" size="md" as={Link} to="/ma-situation">
-            <ClipboardList size={16} />
-            Compléter ma situation
-          </Button>
-        </div>
       </div>
       <div className={styles.bookingSlot}>{slot}</div>
     </div>

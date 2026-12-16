@@ -1682,13 +1682,3 @@
 .bookingNoteLink:hover {
   color: var(--color-text);
 }
-
-/* Rangée d'actions du bloc de prise de rendez-vous. Le bouton « Compléter ma
-   situation » y tient compagnie au calendrier : les deux relèvent de la même
-   démarche, préparer puis prendre le rendez-vous. */
-.bookingActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  margin-top: var(--space-4);
-}
