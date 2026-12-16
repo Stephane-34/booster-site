@@ -648,7 +648,13 @@ function EtapePatrimoine({ v, valeur, modifier, verrouille, manquants }) {
         </p>
       )}
 
-      <fieldset className={verrouille ? styles.champsVerrouilles : undefined} disabled={verrouille}>
+      {/* La classe de base ne sert qu'à effacer le cadre natif du fieldset :
+          sans elle, l'étape déverrouillée s'affichait entourée d'un liseré
+          clair dessiné par le navigateur. */}
+      <fieldset
+        className={[styles.groupeChamps, verrouille ? styles.champsVerrouilles : ''].join(' ')}
+        disabled={verrouille}
+      >
         <div className={styles.champs}>
           <div className={styles.grille2}>
             <Champ id="sit-livret" label="Épargne sur livret"

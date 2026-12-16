@@ -642,6 +642,16 @@
   line-height: 1.5;
 }
 
+/* Enveloppe de l'étape patrimoine : un <fieldset> uniquement pour pouvoir
+   désactiver tous ses champs d'un coup avec l'attribut `disabled`. Il ne doit
+   donc rien dessiner. */
+.groupeChamps {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-inline-size: 0;
+}
+
 .champsVerrouilles {
   opacity: 0.5;
   pointer-events: none;
