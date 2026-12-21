@@ -50,10 +50,13 @@ export default function App() {
           <Suspense fallback={<RouteFallback />}>
             <Routes>
               <Route path="/" element={<Home />} />
-              {/* /investir : signup par défaut (parcours découverte depuis la Home).
-                  /academie, /dashboard, /profil : login par défaut (l'user est censé
-                  déjà avoir un compte, il revient s'identifier). */}
-              <Route path="/investir" element={<RequireAuth defaultTab="signup"><Investir /></RequireAuth>} />
+              {/* /investir reste ouverte aux visiteurs : c'est la page qui explique
+                  l'offre, la fermer revenait à demander un compte avant d'avoir dit
+                  à quoi il sert. Seule la prise de rendez-vous exige un compte, et
+                  elle se verrouille d'elle-même dans le bloc d'agenda.
+                  /academie, /dashboard, /profil : login par défaut (l'utilisateur
+                  est censé déjà avoir un compte, il revient s'identifier). */}
+              <Route path="/investir" element={<Investir />} />
               <Route path="/academie" element={<RequireAuth defaultTab="login"><Academy /></RequireAuth>} />
               {/* Dashboard retiré avant le lancement : la page affichait un
                   portefeuille entièrement codé en dur (12 840 €, 8,2 % de

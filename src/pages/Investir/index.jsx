@@ -1025,19 +1025,27 @@ function InlineBookingCTA() {
   if (!isAuthenticated) {
     slot = (
       <div className={styles.bookingLock}>
-        <div className={styles.bookingLockIcon}><Lock size={22} /></div>
-        <p className={styles.bookingLockTitle}>Crée ton compte pour réserver</p>
-        <p className={styles.bookingLockDesc}>
-          La prise de rendez-vous est réservée aux membres Booster.
-          Crée ton compte gratuit en 30 secondes pour accéder à l'agenda.
-        </p>
-        <div className={styles.bookingLockActions}>
-          <Button variant="primary" size="sm" onClick={() => openAuth('signup')}>
-            Créer mon compte
-          </Button>
-          <Button variant="ghost" size="sm" onClick={() => openAuth('login')}>
-            J'ai déjà un compte
-          </Button>
+        {/* Trame d'agenda purement décorative, posée derrière le panneau pour
+            montrer ce qui est verrouillé. Volontairement vide : afficher de
+            faux créneaux laisserait croire à des disponibilités réelles. */}
+        <div className={styles.bookingLockGrid} aria-hidden="true">
+          {Array.from({ length: 28 }, (_, i) => <span key={i} />)}
+        </div>
+        <div className={styles.bookingLockPanel}>
+          <div className={styles.bookingLockIcon}><Lock size={22} /></div>
+          <p className={styles.bookingLockTitle}>Connecte-toi pour voir l&apos;agenda</p>
+          <p className={styles.bookingLockDesc}>
+            La page reste ouverte à tous, seule la prise de rendez-vous demande un
+            compte : le conseiller prépare l&apos;entretien à partir de ton profil.
+          </p>
+          <div className={styles.bookingLockActions}>
+            <Button variant="primary" size="sm" onClick={() => openAuth('signup')}>
+              Créer mon compte
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => openAuth('login')}>
+              Se connecter
+            </Button>
+          </div>
         </div>
       </div>
     );
