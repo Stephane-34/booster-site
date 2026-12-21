@@ -52,7 +52,7 @@ export default function Hero({ onCTAClick, firstName }) {
         <div className={styles.content}>
           <Badge variant="primary" className={styles.badge}>
             <Star size={10} />
-            {firstName ? `Bonjour ${firstName} 👋` : 'Nouveau · Plateforme en version bêta'}
+            {firstName ? `Bonjour ${firstName} 👋` : "Apprendre et investir, dès 50 € par mois"}
           </Badge>
 
           {/* Titre laissé sans <br /> forcés : le navigateur wrap naturellement
