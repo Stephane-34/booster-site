@@ -166,15 +166,15 @@ src/
       weeks/weekN.js      questions d'une semaine (26 fichiers)
   services/
     supabase.js           client Supabase et toutes les requêtes
-    MaSituation/          recueil en trois étapes + synthèse chiffrée
+    MaSituation/          recueil en trois étapes + synthèse en six blocs
   utils/
     academyCalendar.js    calendrier de l'Académie (jours civils)
-    fiscalite.js          barème IR, plafonds PER, crédits d'impôt, horizon retraite
+    fiscalite.js          barème IR, décote, PER, crédits d'impôt, endettement, projets
     quizShuffle.js        permutation déterministe des réponses
     calculators.js        simulateurs financiers
 supabase/
   config.toml             configuration auth, poussée par `config push`
-  migrations/             16 migrations SQL
+  migrations/             17 migrations SQL
   templates/              3 templates d'email HTML
 ```
 
@@ -201,7 +201,7 @@ Les onglets de l'Académie vivent dans l'URL : `?onglet=semaine` (défaut, omis)
 | Table | Contenu |
 |---|---|
 | `profiles` | profil étendu, `school` (école d'origine), `academy_start_date` (lundi de démarrage) |
-| `user_situation` | recueil « Ma situation » : foyer, revenus, PER, crédits d'impôt, patrimoine |
+| `user_situation` | recueil « Ma situation » : foyer, revenus (dont autres revenus), PER, crédits d'impôt, prêts, projets, patrimoine |
 | `academy_quiz_results` | un résultat par (utilisateur × module) |
 | `user_progress` | compteurs agrégés |
 | `quiz_questions` | corpus en base (inutilisé : le corpus vit dans le code) |

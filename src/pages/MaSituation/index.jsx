@@ -29,9 +29,15 @@ import { getSituation, saveSituation, deleteSituation, updateProfile } from '../
 import {
   ETAPES, STATUTS, SITUATIONS_FAMILIALES, LOGEMENTS, NOMBRES_ENFANTS,
   RYTHMES_EPARGNE, CREDITS_IMPOT, ORIGINES_CAPITAUX,
+  CATEGORIES_SALARIALES, REGIMES_INDEPENDANT, REGIMES_MATRIMONIAUX,
+  TYPES_AUTRES_REVENUS, FREQUENCES_REVENU, TYPES_PRETS,
+  POSTES_CHARGES, ENVELOPPES_PLACEMENT,
   estEnCouple, controlesCompletion, champsPersonnelsManquants,
 } from '../../data/situation';
-import { ageDepuisNaissance } from '../../utils/formatters';
+import { ageDepuisNaissance, formatCurrency } from '../../utils/formatters';
+import {
+  revenusPersonne, montantsPer, autresRevenus, totauxPrets, projetsDeVie, avantageLigne,
+} from '../../utils/fiscalite';
 import Synthese from './Synthese';
 import styles from './MaSituation.module.css';
 
@@ -40,14 +46,47 @@ const CHAMPS_PROFIL = { lastName: 'last_name', firstName: 'first_name', birthDat
 /* Ce que chaque étape enregistre. Le découpage sert à n'écrire que l'étape
    qu'on quitte : valider l'étape 2 ne doit pas réécrire l'étape 1. */
 const CHAMPS_ETAPE = [
-  ['statut', 'situation_familiale', 'nombre_enfants', 'conjoint_nom', 'conjoint_prenom',
-   'conjoint_naissance', 'conjoint_statut', 'ville', 'logement'],
-  ['revenu_mensuel', 'conjoint_revenu_mensuel', 'charges_mensuelles', 'epargne_mensuelle',
-   'rythme_epargne', 'per_actif', 'per_montant_annuel', 'conjoint_per_actif',
-   'conjoint_per_montant', 'credits_impot_actifs', 'credits_impot'],
-  ['epargne_livret', 'placements', 'compte_courant', 'immobilier', 'dettes',
-   'dettes_renseignees', 'origine_capitaux'],
+  ['statut', 'categorie_salariale', 'regime_independant', 'situation_familiale',
+   'regime_matrimonial', 'parent_isole', 'nombre_enfants', 'conjoint_nom', 'conjoint_prenom',
+   'conjoint_naissance', 'conjoint_statut', 'conjoint_categorie_salariale',
+   'conjoint_regime_independant', 'ville', 'logement'],
+  ['mode_saisie_revenu', 'revenu_mensuel', 'conjoint_revenu_mensuel',
+   'frais_reels_actif', 'frais_reels_montant', 'taux_pas',
+   'autres_revenus_actifs', 'autres_revenus',
+   'per_montant_annuel', 'conjoint_per_montant', 'per_plafond_perso', 'conjoint_per_plafond_perso',
+   'credits_impot_actifs', 'credits_impot',
+   'credits_en_cours_actifs', 'credits_en_cours', 'taux_simulation_pret',
+   'projets_actifs', 'projets',
+   'charges_mensuelles', 'charges_detaillees', 'charge_loyer', 'charge_energie',
+   'charge_alimentation', 'charge_transport', 'charge_assurances', 'charge_autres',
+   'epargne_mensuelle', 'conjoint_epargne_mensuelle', 'rythme_epargne', 'per_dans_taux_epargne'],
+  ['epargne_livret', 'conjoint_epargne_livret', 'placements', 'conjoint_placements',
+   'enveloppes_detaillees', 'env_assurance_vie', 'env_pea', 'env_cto', 'env_pee', 'env_per',
+   'compte_courant', 'immobilier', 'dettes', 'dettes_renseignees', 'origine_capitaux'],
 ];
+
+/* Les trois listes à longueur variable, stockées en jsonb. */
+const CHAMPS_LISTE = ['credits_impot', 'autres_revenus', 'credits_en_cours', 'projets'];
+
+/* Les champs qui partent en nombre vers des colonnes numériques : une chaîne
+   vide y deviendrait une erreur de type. */
+const CHAMPS_NUMERIQUES = [
+  'revenu_mensuel', 'conjoint_revenu_mensuel', 'charges_mensuelles', 'epargne_mensuelle',
+  'conjoint_epargne_mensuelle', 'per_montant_annuel', 'conjoint_per_montant',
+  'per_plafond_perso', 'conjoint_per_plafond_perso', 'frais_reels_montant', 'taux_pas',
+  'taux_simulation_pret', 'charge_loyer', 'charge_energie', 'charge_alimentation',
+  'charge_transport', 'charge_assurances', 'charge_autres',
+  'epargne_livret', 'conjoint_epargne_livret', 'placements', 'conjoint_placements',
+  'env_assurance_vie', 'env_pea', 'env_cto', 'env_pee', 'env_per',
+  'compte_courant', 'immobilier', 'dettes', 'nombre_enfants',
+];
+
+/* Valeurs par défaut des champs dont l'absence ne veut pas dire « vide ». */
+const DEFAUTS = {
+  mode_saisie_revenu: 'net',
+  per_dans_taux_epargne: true,
+  taux_simulation_pret: 3.5,
+};
 
 export default function MaSituation() {
   const { user, profile, refreshProfile } = useAuth();
@@ -78,8 +117,10 @@ export default function MaSituation() {
     if (CHAMPS_PROFIL[cle]) return profile?.[CHAMPS_PROFIL[cle]] ?? '';
     const stocke = situation?.[cle];
     if (stocke === null || stocke === undefined) {
-      if (cle === 'credits_impot') return [];
-      if (cle.endsWith('_actif') || cle === 'credits_impot_actifs' || cle === 'dettes_renseignees') return false;
+      if (CHAMPS_LISTE.includes(cle)) return [];
+      if (cle in DEFAUTS) return DEFAUTS[cle];
+      if (cle.endsWith('_actif') || cle.endsWith('_actifs') || cle === 'dettes_renseignees'
+        || cle === 'charges_detaillees' || cle === 'enveloppes_detaillees' || cle === 'parent_isole') return false;
       return '';
     }
     return stocke;
@@ -137,15 +178,13 @@ export default function MaSituation() {
       if (modifiees.length > 0) {
         const patch = Object.fromEntries(modifiees.map((c) => {
           const brut = saisies[c];
-          if (c === 'credits_impot') return [c, brut ?? []];
+          if (CHAMPS_LISTE.includes(c)) return [c, brut ?? []];
           if (typeof brut === 'boolean') return [c, brut];
-          if (brut === '' || brut === null || brut === undefined) return [c, null];
-          /* Les montants et le nombre d'enfants partent en nombre : la colonne
-             est numérique, une chaîne vide y deviendrait une erreur de type. */
-          const numerique = ['revenu_mensuel', 'conjoint_revenu_mensuel', 'charges_mensuelles',
-            'epargne_mensuelle', 'per_montant_annuel', 'conjoint_per_montant', 'epargne_livret',
-            'placements', 'compte_courant', 'immobilier', 'dettes', 'nombre_enfants'];
-          return [c, numerique.includes(c) ? Number(brut) : brut];
+          if (brut === '' || brut === null || brut === undefined) {
+            /* Les colonnes à valeur par défaut non nulle refusent le vide. */
+            return [c, c in DEFAUTS ? DEFAUTS[c] : null];
+          }
+          return [c, CHAMPS_NUMERIQUES.includes(c) ? Number(brut) : brut];
         }));
         setSituation(await saveSituation(user.id, patch));
       }
@@ -305,6 +344,9 @@ export default function MaSituation() {
               <EtapePatrimoine
                 v={v} valeur={valeur} modifier={modifier}
                 verrouille={patrimoineVerrouille} manquants={manquants}
+                enCouple={enCouple}
+                prenom={String(valeur('firstName') || '').trim() || 'Toi'}
+                prenomConjoint={String(valeur('conjoint_prenom') || '').trim() || 'Conjoint'}
               />
             )}
 
@@ -454,6 +496,24 @@ function EtapePerso({ v, valeur, modifier, enCouple }) {
         <Pilules nom="statut" options={STATUTS} valeur={v.statut} onChange={modifier('statut')} />
       </fieldset>
 
+      {/* Deux précisions qui ne concernent qu'un statut, et qui changent le
+          calcul : la catégorie fixe le taux de cotisations qui fait passer du
+          brut au net, le régime fixe l'abattement de l'indépendant. */}
+      {v.statut === 'salarie' && (
+        <Champ id="sit-categorie" label="Catégorie salariale"
+          hint="Sert à convertir entre brut et net, et à estimer l'assiette imposable.">
+          <Select id="sit-categorie" options={CATEGORIES_SALARIALES} placeholder={null}
+            valeur={v.categorie_salariale || 'non_cadre'} onChange={modifier('categorie_salariale')} />
+        </Champ>
+      )}
+      {v.statut === 'independant' && (
+        <Champ id="sit-regime-indep" label="Régime fiscal"
+          hint="Le montant que tu déclares est retenu tel quel, l'abattement dépend du régime.">
+          <Select id="sit-regime-indep" options={REGIMES_INDEPENDANT} placeholder={null}
+            valeur={v.regime_independant || 'reel'} onChange={modifier('regime_independant')} />
+        </Champ>
+      )}
+
       <div className={styles.grille2}>
         <Champ id="sit-famille" label="Situation familiale">
           <Select id="sit-famille" options={SITUATIONS_FAMILIALES}
@@ -465,6 +525,32 @@ function EtapePerso({ v, valeur, modifier, enCouple }) {
             valeur={String(v.nombre_enfants ?? 0)} onChange={(x) => modifier('nombre_enfants')(Number(x))} />
         </Champ>
       </div>
+
+      {/* Le régime matrimonial ne change aucun calcul : il sert au conseiller
+          pour la transmission et la séparation des patrimoines. */}
+      {['marie', 'pacse'].includes(v.situation_familiale) && (
+        <Champ id="sit-regime-mat" label="Régime matrimonial ou de PACS (facultatif)">
+          <Select id="sit-regime-mat" options={REGIMES_MATRIMONIAUX} placeholder="— Non précisé —"
+            valeur={v.regime_matrimonial} onChange={modifier('regime_matrimonial')} />
+        </Champ>
+      )}
+
+      {/* Case T : une demi-part de plus pour qui élève seul ses enfants. Elle
+          ne s'ouvre donc qu'à une personne seule ayant au moins un enfant. */}
+      {!enCouple && ['celibataire', 'divorce', 'veuf'].includes(v.situation_familiale)
+        && Number(v.nombre_enfants) > 0 && (
+        <div className={styles.blocOption}>
+          <div className={styles.rangeeOption}>
+            <div className={styles.optionTexte}>
+              <span className={styles.labelRangee}>Parent isolé (case T)</span>
+              <span className={styles.hint}>
+                Tu élèves seul tes enfants : une demi-part fiscale s&apos;ajoute au foyer.
+              </span>
+            </div>
+            <Bascule actif={!!v.parent_isole} onChange={modifier('parent_isole')} />
+          </div>
+        </div>
+      )}
 
       {/* Bloc conjoint : n'apparaît qu'en couple, et ses quatre champs entrent
           alors dans le compteur de complétion. */}
@@ -498,6 +584,21 @@ function EtapePerso({ v, valeur, modifier, enCouple }) {
                 valeur={v.conjoint_statut} onChange={modifier('conjoint_statut')} />
             </Champ>
           </div>
+
+          {v.conjoint_statut === 'salarie' && (
+            <Champ id="sit-conj-categorie" label="Catégorie salariale">
+              <Select id="sit-conj-categorie" options={CATEGORIES_SALARIALES} placeholder={null}
+                valeur={v.conjoint_categorie_salariale || 'non_cadre'}
+                onChange={modifier('conjoint_categorie_salariale')} />
+            </Champ>
+          )}
+          {v.conjoint_statut === 'independant' && (
+            <Champ id="sit-conj-regime" label="Régime fiscal">
+              <Select id="sit-conj-regime" options={REGIMES_INDEPENDANT} placeholder={null}
+                valeur={v.conjoint_regime_independant || 'reel'}
+                onChange={modifier('conjoint_regime_independant')} />
+            </Champ>
+          )}
         </fieldset>
       )}
 
@@ -515,84 +616,217 @@ function EtapePerso({ v, valeur, modifier, enCouple }) {
   );
 }
 
-/* ─── Étape 2 · revenus, charges & épargne ───────────────────────────────── */
+/* ─── Étape 2 · revenus, charges, épargne & crédits ──────────────────────── */
 
+/* Six sous-sections, comme la maquette : revenus professionnels, autres
+   revenus, PER, crédits d'impôt, prêts en cours, projets de vie. Les quatre
+   dernières sont facultatives et repliées derrière une bascule : un étudiant
+   sans crédit ni projet ne doit pas traverser quatre blocs vides. */
 function EtapeRevenus({ v, valeur, modifier, enCouple }) {
-  const lignes = Array.isArray(v.credits_impot) ? v.credits_impot : [];
+  const prenom = String(valeur('firstName') || '').trim() || 'Toi';
+  const prenomConjoint = String(valeur('conjoint_prenom') || '').trim() || 'Conjoint';
 
-  const majLigne = (idx, champ, val) => {
-    const copie = lignes.map((l, i) => (i === idx ? { ...l, [champ]: val } : l));
-    modifier('credits_impot')(copie);
+  const r1 = revenusPersonne(v, 'declarant');
+  const r2 = revenusPersonne(v, 'conjoint');
+  const per = montantsPer(v);
+  const autres = autresRevenus(v);
+  const prets = totauxPrets(v);
+  const projets = projetsDeVie(v);
+  const detailCharges = POSTES_CHARGES.reduce((s2, poste) => s2 + Math.max(0, Number(v[poste.cle]) || 0), 0);
+
+  const listes = {
+    autres_revenus:   { modele: { type: TYPES_AUTRES_REVENUS[0].code, montant: '', frequence: 'mensuel', beneficiaire: 'commun' } },
+    credits_impot:    { modele: { type: CREDITS_IMPOT[0].code, montant: '' } },
+    credits_en_cours: { modele: { type: TYPES_PRETS[0].code, mensualite: '', capital_restant: '', annee_fin: '' } },
+    projets:          { modele: { libelle: '', montant_cible: '', deja_epargne: '', horizon_ans: 5 } },
   };
-  const ajouterLigne = () =>
-    modifier('credits_impot')([...lignes, { type: CREDITS_IMPOT[0].code, montant: '', taux: 50 }]);
-  const retirerLigne = (idx) =>
-    modifier('credits_impot')(lignes.filter((_, i) => i !== idx));
+  const lignesDe = (cle) => (Array.isArray(v[cle]) ? v[cle] : []);
+  const majLigne = (cle, idx, champ, val) =>
+    modifier(cle)(lignesDe(cle).map((l, i) => (i === idx ? { ...l, [champ]: val } : l)));
+  const ajouterLigne = (cle) => modifier(cle)([...lignesDe(cle), { ...listes[cle].modele }]);
+  const retirerLigne = (cle, idx) => modifier(cle)(lignesDe(cle).filter((_, i) => i !== idx));
+
+  const conversion = (r) => {
+    if (r.independant) return 'Revenu d\'activité indépendante, retenu tel quel.';
+    if (!r.net && !r.brut) return null;
+    return v.mode_saisie_revenu === 'brut'
+      ? `Net estimé : ${formatCurrency(r.net)} par mois (environ ${Math.round(r.taux * 100)} % de cotisations)`
+      : `Brut estimé : ${formatCurrency(r.brut)} par mois (environ ${Math.round(r.taux * 100)} % de cotisations)`;
+  };
 
   return (
     <div className={styles.champs}>
-      <div className={styles.grille2}>
-        <Champ id="sit-revenu" label="Revenus nets mensuels"
-          hint="Ce que tu perçois réellement sur ton compte, avant impôt sur le revenu.">
-          <Euros id="sit-revenu" valeur={valeur('revenu_mensuel')} onChange={modifier('revenu_mensuel')} />
-        </Champ>
-        {enCouple && (
-          <Champ id="sit-revenu-conj" label="Revenus nets mensuels du conjoint / partenaire">
-            <Euros id="sit-revenu-conj" valeur={valeur('conjoint_revenu_mensuel')}
-              onChange={modifier('conjoint_revenu_mensuel')} />
-          </Champ>
-        )}
-      </div>
 
-      <div className={styles.grille2}>
-        <Champ id="sit-charges" label="Charges mensuelles"
-          hint="Loyer ou crédit, énergie, abonnements, transports, crédits en cours.">
-          <Euros id="sit-charges" valeur={valeur('charges_mensuelles')} onChange={modifier('charges_mensuelles')} />
-        </Champ>
-        <Champ id="sit-epargne" label="Épargne mensuelle actuelle">
-          <Euros id="sit-epargne" valeur={valeur('epargne_mensuelle')} onChange={modifier('epargne_mensuelle')} />
-        </Champ>
-      </div>
-
-      <Champ id="sit-rythme" label="Rythme d'épargne constaté">
-        <Select id="sit-rythme" options={RYTHMES_EPARGNE} valeur={v.rythme_epargne} onChange={modifier('rythme_epargne')} />
-      </Champ>
-
-      {/* PER : le montant n'apparaît que si le plan existe, et le volet conjoint
-          seulement en couple. */}
+      {/* 2A · revenus professionnels */}
       <fieldset className={styles.blocOption}>
-        <legend className={styles.blocCompteLegende}>Plan d&apos;épargne retraite (PER)</legend>
+        <legend className={styles.blocCompteLegende}>
+          Revenus professionnels
+          <span className={styles.blocCompteHint}>Le montant saisi peut être un net ou un brut</span>
+        </legend>
+
+        <Pilules nom="mode-revenu" valeur={v.mode_saisie_revenu || 'net'}
+          onChange={modifier('mode_saisie_revenu')}
+          options={[{ code: 'net', label: 'Je saisis mon net' }, { code: 'brut', label: 'Je saisis mon brut' }]} />
+
+        <div className={styles.grille2}>
+          <Champ id="sit-revenu"
+            label={enCouple ? `Revenus mensuels (${prenom})` : 'Revenus mensuels'}
+            hint={conversion(r1)}>
+            <Euros id="sit-revenu" valeur={valeur('revenu_mensuel')} onChange={modifier('revenu_mensuel')} />
+          </Champ>
+          {enCouple && (
+            <Champ id="sit-revenu-conj" label={`Revenus mensuels (${prenomConjoint})`} hint={conversion(r2)}>
+              <Euros id="sit-revenu-conj" valeur={valeur('conjoint_revenu_mensuel')}
+                onChange={modifier('conjoint_revenu_mensuel')} />
+            </Champ>
+          )}
+        </div>
+
+        {enCouple && (
+          <p className={styles.totalLigne}>
+            Total net du foyer : <strong>{formatCurrency(r1.net + r2.net)} par mois</strong>
+          </p>
+        )}
 
         <div className={styles.rangeeOption}>
-          <span className={styles.optionTexte}>Tu verses sur un PER ?</span>
-          <Bascule actif={!!v.per_actif} onChange={modifier('per_actif')} />
+          <div className={styles.optionTexte}>
+            <span className={styles.labelRangee}>Déclarer aux frais réels</span>
+            <span className={styles.hint}>
+              Remplace l&apos;abattement forfaitaire de 10 % par tes frais justifiés.
+            </span>
+          </div>
+          <Bascule actif={!!v.frais_reels_actif} onChange={modifier('frais_reels_actif')} />
         </div>
-        {v.per_actif && (
-          <Champ id="sit-per" label="Montant annuel versé sur le PER">
-            <Euros id="sit-per" suffixe="€ / an" valeur={valeur('per_montant_annuel')}
-              onChange={modifier('per_montant_annuel')} />
+        {v.frais_reels_actif && (
+          <Champ id="sit-frais-reels" label="Montant annuel des frais réels">
+            <Euros id="sit-frais-reels" suffixe="€ / an" valeur={valeur('frais_reels_montant')}
+              onChange={modifier('frais_reels_montant')} />
           </Champ>
         )}
 
-        {enCouple && (
-          <>
-            <div className={styles.rangeeOption}>
-              <span className={styles.optionTexte}>Ton conjoint verse sur un PER ?</span>
-              <Bascule actif={!!v.conjoint_per_actif} onChange={modifier('conjoint_per_actif')} />
-            </div>
-            {v.conjoint_per_actif && (
-              <Champ id="sit-per-conj" label="Montant annuel versé sur le PER">
-                <Euros id="sit-per-conj" suffixe="€ / an" valeur={valeur('conjoint_per_montant')}
-                  onChange={modifier('conjoint_per_montant')} />
-              </Champ>
+        <Champ id="sit-pas" label="Taux de prélèvement à la source (facultatif)"
+          hint="Celui qui figure sur ta fiche de paie : la synthèse le comparera au taux estimé.">
+          <div className={styles.montantWrap}>
+            <input id="sit-pas" type="number" min="0" max="45" step="0.1" className={styles.input}
+              placeholder="0" value={valeur('taux_pas')}
+              onChange={(e) => modifier('taux_pas')(e.target.value)} />
+            <span className={styles.montantSuffixe}>%</span>
+          </div>
+        </Champ>
+      </fieldset>
+
+      {/* 2A-bis · autres revenus */}
+      <fieldset className={styles.blocOption}>
+        <legend className={styles.blocCompteLegende}>
+          Autres revenus du foyer
+          <span className={styles.blocCompteHint}>Loyers, dividendes, pensions, allocations</span>
+        </legend>
+
+        <div className={styles.rangeeOption}>
+          <span className={styles.optionTexte}>Le foyer perçoit d&apos;autres revenus ?</span>
+          <Bascule actif={!!v.autres_revenus_actifs} onChange={modifier('autres_revenus_actifs')} />
+        </div>
+
+        {v.autres_revenus_actifs && (
+          <div className={styles.lignesCredits}>
+            {lignesDe('autres_revenus').map((ligne, idx) => {
+              const type = TYPES_AUTRES_REVENUS.find((t) => t.code === ligne.type) ?? TYPES_AUTRES_REVENUS[0];
+              return (
+                <div key={idx} className={styles.ligneListe}>
+                  <div className={styles.ligneListeChamps}>
+                    <Select id={`ar-type-${idx}`} options={TYPES_AUTRES_REVENUS} placeholder={null}
+                      valeur={ligne.type} onChange={(x) => majLigne('autres_revenus', idx, 'type', x)} />
+                    <Euros id={`ar-montant-${idx}`} suffixe="€"
+                      valeur={ligne.montant} onChange={(x) => majLigne('autres_revenus', idx, 'montant', x)} />
+                    <Select id={`ar-freq-${idx}`} options={FREQUENCES_REVENU} placeholder={null}
+                      valeur={ligne.frequence || 'mensuel'}
+                      onChange={(x) => majLigne('autres_revenus', idx, 'frequence', x)} />
+                    {enCouple && (
+                      <Select id={`ar-benef-${idx}`} placeholder={null}
+                        options={[
+                          { code: 'commun', label: 'Commun' },
+                          { code: 'declarant', label: prenom },
+                          { code: 'conjoint', label: prenomConjoint },
+                        ]}
+                        valeur={ligne.beneficiaire || 'commun'}
+                        onChange={(x) => majLigne('autres_revenus', idx, 'beneficiaire', x)} />
+                    )}
+                    <button type="button" className={styles.retirerLigne}
+                      onClick={() => retirerLigne('autres_revenus', idx)} aria-label="Retirer ce revenu">
+                      <X size={16} />
+                    </button>
+                  </div>
+                  <p className={styles.ligneListeNote}>{type.detail}</p>
+                </div>
+              );
+            })}
+
+            <Button variant="outline" size="sm" onClick={() => ajouterLigne('autres_revenus')}>
+              <Plus size={14} /> Ajouter un revenu
+            </Button>
+
+            {autres.totalMensuel > 0 && (
+              <p className={styles.totalLigne}>
+                Total : <strong>{formatCurrency(autres.totalMensuel)} par mois</strong>, dont
+                {' '}{formatCurrency(autres.retenuBanqueMensuel)} retenus par une banque pour l&apos;endettement.
+              </p>
             )}
-          </>
+          </div>
         )}
       </fieldset>
 
-      {/* Crédits et réductions d'impôt : liste à lignes ajoutables. */}
+      {/* 2B · versements PER */}
       <fieldset className={styles.blocOption}>
-        <legend className={styles.blocCompteLegende}>Crédits et réductions d&apos;impôt</legend>
+        <legend className={styles.blocCompteLegende}>
+          Versements sur un plan d&apos;épargne retraite
+          <span className={styles.blocCompteHint}>Déductibles du revenu imposable, dans la limite d&apos;un plafond</span>
+        </legend>
+
+        <div className={styles.grille2}>
+          <Champ id="sit-per" label={enCouple ? `Versement annuel (${prenom})` : 'Versement annuel'}
+            hint={`Plafond retenu : ${formatCurrency(per.plafond1)}${per.plafondSaisi1 ? ' (repris de ton avis)' : ''}`}>
+            <Euros id="sit-per" suffixe="€ / an" valeur={valeur('per_montant_annuel')}
+              onChange={modifier('per_montant_annuel')} />
+          </Champ>
+          <Champ id="sit-per-plafond" label="Plafond de ton avis d'imposition (facultatif)"
+            hint="Il inclut les reports des trois années précédentes, que ce recueil ne demande pas.">
+            <Euros id="sit-per-plafond" suffixe="€ / an" valeur={valeur('per_plafond_perso')}
+              onChange={modifier('per_plafond_perso')} />
+          </Champ>
+        </div>
+
+        {enCouple && (
+          <div className={styles.grille2}>
+            <Champ id="sit-per-conj" label={`Versement annuel (${prenomConjoint})`}
+              hint={`Plafond retenu : ${formatCurrency(per.plafond2)}${per.plafondSaisi2 ? ' (repris de son avis)' : ''}`}>
+              <Euros id="sit-per-conj" suffixe="€ / an" valeur={valeur('conjoint_per_montant')}
+                onChange={modifier('conjoint_per_montant')} />
+            </Champ>
+            <Champ id="sit-per-plafond-conj" label="Plafond de son avis d'imposition (facultatif)">
+              <Euros id="sit-per-plafond-conj" suffixe="€ / an" valeur={valeur('conjoint_per_plafond_perso')}
+                onChange={modifier('conjoint_per_plafond_perso')} />
+            </Champ>
+          </div>
+        )}
+
+        {per.totalVerse > 0 && (
+          <p className={styles.totalLigne}>
+            Déduction retenue : <strong>{formatCurrency(per.totalDeductible)} par an</strong>
+            {per.mutualise && ' (plafonds mutualisés entre conjoints)'}
+            {per.totalVerse > per.totalDeductible
+              && `, le reste dépasse le plafond et n'est pas déductible.`}
+          </p>
+        )}
+      </fieldset>
+
+      {/* 2C · crédits et réductions d'impôt */}
+      <fieldset className={styles.blocOption}>
+        <legend className={styles.blocCompteLegende}>
+          Crédits et réductions d&apos;impôt
+          <span className={styles.blocCompteHint}>
+            Un crédit est remboursé même sans impôt à payer, une réduction s&apos;arrête à zéro
+          </span>
+        </legend>
 
         <div className={styles.rangeeOption}>
           <span className={styles.optionTexte}>Tu as des dépenses ouvrant droit à un avantage fiscal ?</span>
@@ -601,36 +835,212 @@ function EtapeRevenus({ v, valeur, modifier, enCouple }) {
 
         {v.credits_impot_actifs && (
           <div className={styles.lignesCredits}>
-            {lignes.map((ligne, idx) => {
-              const config = CREDITS_IMPOT.find((c) => c.code === ligne.type) ?? CREDITS_IMPOT[0];
+            {lignesDe('credits_impot').map((ligne, idx) => {
+              const calcul = avantageLigne(ligne, v);
               return (
-                <div key={idx} className={styles.ligneCredit}>
-                  <Select id={`credit-type-${idx}`} options={CREDITS_IMPOT} placeholder="— Type —"
-                    valeur={ligne.type} onChange={(x) => majLigne(idx, 'type', x)} />
-                  <Euros id={`credit-montant-${idx}`} suffixe="€ / an"
-                    valeur={ligne.montant} onChange={(x) => majLigne(idx, 'montant', x)} />
-                  {config.tauxLibre ? (
-                    <div className={styles.montantWrap}>
-                      <input type="number" min="0" max="100" className={styles.input} placeholder="50"
-                        value={ligne.taux ?? ''} onChange={(e) => majLigne(idx, 'taux', Number(e.target.value))} />
-                      <span className={styles.montantSuffixe}>%</span>
-                    </div>
-                  ) : (
-                    <span className={styles.tauxFixe}>{config.tauxLabel}</span>
+                <div key={idx} className={styles.ligneListe}>
+                  <div className={styles.ligneListeChamps}>
+                    <Select id={`credit-type-${idx}`} options={CREDITS_IMPOT} placeholder={null}
+                      valeur={ligne.type} onChange={(x) => majLigne('credits_impot', idx, 'type', x)} />
+                    <Euros id={`credit-montant-${idx}`} suffixe="€ / an"
+                      valeur={ligne.montant} onChange={(x) => majLigne('credits_impot', idx, 'montant', x)} />
+                    <span className={styles.tauxFixe}>{calcul.item.tauxLabel}</span>
+                    <button type="button" className={styles.retirerLigne}
+                      onClick={() => retirerLigne('credits_impot', idx)} aria-label="Retirer cette ligne">
+                      <X size={16} />
+                    </button>
+                  </div>
+                  {calcul.avantage > 0 && (
+                    <p className={styles.ligneListeNote}>
+                      {calcul.item.nature === 'credit' ? 'Crédit' : 'Réduction'} estimé :
+                      {' '}{formatCurrency(calcul.avantage)}
+                      {calcul.retenue < calcul.depense
+                        && ` — dépense retenue dans la limite de ${formatCurrency(calcul.retenue)}`}
+                    </p>
                   )}
-                  <button type="button" className={styles.retirerLigne}
-                    onClick={() => retirerLigne(idx)} aria-label="Retirer cette ligne">
-                    <X size={16} />
-                  </button>
                 </div>
               );
             })}
 
-            <Button variant="outline" size="sm" onClick={ajouterLigne}>
+            <Button variant="outline" size="sm" onClick={() => ajouterLigne('credits_impot')}>
               <Plus size={14} /> Ajouter une dépense
             </Button>
           </div>
         )}
+      </fieldset>
+
+      {/* 2D · prêts en cours */}
+      <fieldset className={styles.blocOption}>
+        <legend className={styles.blocCompteLegende}>
+          Crédits et prêts en cours
+          <span className={styles.blocCompteHint}>Ils déterminent le taux d&apos;endettement</span>
+        </legend>
+
+        <div className={styles.rangeeOption}>
+          <span className={styles.optionTexte}>Tu rembourses un ou plusieurs prêts ?</span>
+          <Bascule actif={!!v.credits_en_cours_actifs} onChange={modifier('credits_en_cours_actifs')} />
+        </div>
+
+        {v.credits_en_cours_actifs && (
+          <div className={styles.lignesCredits}>
+            {lignesDe('credits_en_cours').map((ligne, idx) => (
+              <div key={idx} className={styles.ligneListe}>
+                <div className={styles.ligneListeChamps}>
+                  <Select id={`pret-type-${idx}`} options={TYPES_PRETS} placeholder={null}
+                    valeur={ligne.type} onChange={(x) => majLigne('credits_en_cours', idx, 'type', x)} />
+                  <Euros id={`pret-mensualite-${idx}`} suffixe="€ / mois"
+                    valeur={ligne.mensualite} onChange={(x) => majLigne('credits_en_cours', idx, 'mensualite', x)} />
+                  <Euros id={`pret-capital-${idx}`} suffixe="€ restants"
+                    valeur={ligne.capital_restant} onChange={(x) => majLigne('credits_en_cours', idx, 'capital_restant', x)} />
+                  <div className={styles.montantWrap}>
+                    <input id={`pret-fin-${idx}`} type="number" min="2026" max="2080" className={styles.input}
+                      placeholder="Fin" value={ligne.annee_fin ?? ''}
+                      onChange={(e) => majLigne('credits_en_cours', idx, 'annee_fin', e.target.value)} />
+                  </div>
+                  <button type="button" className={styles.retirerLigne}
+                    onClick={() => retirerLigne('credits_en_cours', idx)} aria-label="Retirer ce prêt">
+                    <X size={16} />
+                  </button>
+                </div>
+              </div>
+            ))}
+
+            <Button variant="outline" size="sm" onClick={() => ajouterLigne('credits_en_cours')}>
+              <Plus size={14} /> Ajouter un prêt
+            </Button>
+
+            {prets.mensualites > 0 && (
+              <p className={styles.totalLigne}>
+                Mensualités : <strong>{formatCurrency(prets.mensualites)} par mois</strong> ·
+                capital restant dû : {formatCurrency(prets.capitalRestant)}
+              </p>
+            )}
+          </div>
+        )}
+
+        <Champ id="sit-taux-sim" label="Taux retenu pour simuler une capacité d'emprunt"
+          hint="Taux nominal moyen, hors assurance emprunteur.">
+          <div className={styles.montantWrap}>
+            <input id="sit-taux-sim" type="number" min="0" max="10" step="0.1" className={styles.input}
+              value={valeur('taux_simulation_pret')}
+              onChange={(e) => modifier('taux_simulation_pret')(e.target.value)} />
+            <span className={styles.montantSuffixe}>%</span>
+          </div>
+        </Champ>
+      </fieldset>
+
+      {/* 2E · projets de vie */}
+      <fieldset className={styles.blocOption}>
+        <legend className={styles.blocCompteLegende}>
+          Projets de vie
+          <span className={styles.blocCompteHint}>Un montant, un apport, une échéance</span>
+        </legend>
+
+        <div className={styles.rangeeOption}>
+          <span className={styles.optionTexte}>Tu as un projet à financer ?</span>
+          <Bascule actif={!!v.projets_actifs} onChange={modifier('projets_actifs')} />
+        </div>
+
+        {v.projets_actifs && (
+          <div className={styles.lignesCredits}>
+            {lignesDe('projets').map((ligne, idx) => (
+              <div key={idx} className={styles.ligneListe}>
+                <div className={styles.ligneListeChamps}>
+                  <input id={`projet-label-${idx}`} type="text" className={styles.input}
+                    placeholder="Apport résidence, voyage…" value={ligne.libelle ?? ''}
+                    onChange={(e) => majLigne('projets', idx, 'libelle', e.target.value)} />
+                  <Euros id={`projet-cible-${idx}`} suffixe="€ visés"
+                    valeur={ligne.montant_cible} onChange={(x) => majLigne('projets', idx, 'montant_cible', x)} />
+                  <Euros id={`projet-deja-${idx}`} suffixe="€ déjà mis"
+                    valeur={ligne.deja_epargne} onChange={(x) => majLigne('projets', idx, 'deja_epargne', x)} />
+                  <div className={styles.montantWrap}>
+                    <input id={`projet-horizon-${idx}`} type="number" min="1" max="40" className={styles.input}
+                      value={ligne.horizon_ans ?? 5}
+                      onChange={(e) => majLigne('projets', idx, 'horizon_ans', Number(e.target.value))} />
+                    <span className={styles.montantSuffixe}>ans</span>
+                  </div>
+                  <button type="button" className={styles.retirerLigne}
+                    onClick={() => retirerLigne('projets', idx)} aria-label="Retirer ce projet">
+                    <X size={16} />
+                  </button>
+                </div>
+              </div>
+            ))}
+
+            <Button variant="outline" size="sm" onClick={() => ajouterLigne('projets')}>
+              <Plus size={14} /> Ajouter un projet
+            </Button>
+
+            {projets.effortMensuel > 0 && (
+              <p className={styles.totalLigne}>
+                Effort mensuel requis : <strong>{formatCurrency(projets.effortMensuel)} par mois</strong>
+                {' '}pour réunir {formatCurrency(projets.reste)}.
+              </p>
+            )}
+          </div>
+        )}
+      </fieldset>
+
+      {/* Charges courantes */}
+      <fieldset className={styles.blocOption}>
+        <legend className={styles.blocCompteLegende}>
+          Charges courantes
+          <span className={styles.blocCompteHint}>Hors mensualités de prêts, saisies plus haut</span>
+        </legend>
+
+        <Champ id="sit-charges" label="Total mensuel"
+          hint={v.charges_detaillees && detailCharges > 0
+            ? `Le détail ci-dessous fait ${formatCurrency(detailCharges)} : c'est lui qui sera retenu.`
+            : 'Loyer, énergie, courses, transport, assurances.'}>
+          <Euros id="sit-charges" valeur={valeur('charges_mensuelles')} onChange={modifier('charges_mensuelles')} />
+        </Champ>
+
+        <div className={styles.rangeeOption}>
+          <span className={styles.optionTexte}>Détailler poste par poste</span>
+          <Bascule actif={!!v.charges_detaillees} onChange={modifier('charges_detaillees')} />
+        </div>
+
+        {v.charges_detaillees && (
+          <div className={styles.grille2}>
+            {POSTES_CHARGES.map((poste) => (
+              <Champ key={poste.cle} id={`sit-${poste.cle}`} label={poste.label}>
+                <Euros id={`sit-${poste.cle}`} valeur={valeur(poste.cle)} onChange={modifier(poste.cle)} />
+              </Champ>
+            ))}
+          </div>
+        )}
+      </fieldset>
+
+      {/* Épargne mensuelle */}
+      <fieldset className={styles.blocOption}>
+        <legend className={styles.blocCompteLegende}>Épargne mensuelle</legend>
+
+        <div className={styles.grille2}>
+          <Champ id="sit-epargne" label={enCouple ? `Épargne mensuelle (${prenom})` : 'Épargne mensuelle actuelle'}>
+            <Euros id="sit-epargne" valeur={valeur('epargne_mensuelle')} onChange={modifier('epargne_mensuelle')} />
+          </Champ>
+          {enCouple && (
+            <Champ id="sit-epargne-conj" label={`Épargne mensuelle (${prenomConjoint})`}>
+              <Euros id="sit-epargne-conj" valeur={valeur('conjoint_epargne_mensuelle')}
+                onChange={modifier('conjoint_epargne_mensuelle')} />
+            </Champ>
+          )}
+        </div>
+
+        <Champ id="sit-rythme" label="Rythme d'épargne constaté">
+          <Select id="sit-rythme" options={RYTHMES_EPARGNE} valeur={v.rythme_epargne}
+            onChange={modifier('rythme_epargne')} />
+        </Champ>
+
+        <div className={styles.rangeeOption}>
+          <div className={styles.optionTexte}>
+            <span className={styles.labelRangee}>Compter le PER dans le taux d&apos;épargne</span>
+            <span className={styles.hint}>
+              Les versements retraite sont de l&apos;épargne, même s&apos;ils sont bloqués.
+            </span>
+          </div>
+          <Bascule actif={v.per_dans_taux_epargne !== false} onChange={modifier('per_dans_taux_epargne')} />
+        </div>
       </fieldset>
     </div>
   );
@@ -638,7 +1048,9 @@ function EtapeRevenus({ v, valeur, modifier, enCouple }) {
 
 /* ─── Étape 3 · patrimoine ───────────────────────────────────────────────── */
 
-function EtapePatrimoine({ v, valeur, modifier, verrouille, manquants }) {
+function EtapePatrimoine({ v, valeur, modifier, verrouille, manquants, enCouple, prenom, prenomConjoint }) {
+  const detailEnveloppes = ENVELOPPES_PLACEMENT.reduce((s, e) => s + Math.max(0, Number(v[e.cle]) || 0), 0);
+
   return (
     <div className={styles.champs}>
       {verrouille && (
@@ -657,14 +1069,60 @@ function EtapePatrimoine({ v, valeur, modifier, verrouille, manquants }) {
       >
         <div className={styles.champs}>
           <div className={styles.grille2}>
-            <Champ id="sit-livret" label="Épargne sur livret"
+            <Champ id="sit-livret" label={enCouple ? `Épargne sur livret (${prenom})` : 'Épargne sur livret'}
               hint="Livret A, LDDS, LEP, livrets bancaires.">
               <Euros id="sit-livret" suffixe="€" valeur={valeur('epargne_livret')} onChange={modifier('epargne_livret')} />
             </Champ>
-            <Champ id="sit-placements" label="Placements financiers (Assurance vie, PEA, CTO, PER, PEE)">
+            <Champ id="sit-placements"
+              label={enCouple ? `Placements financiers (${prenom})` : 'Placements financiers'}
+              hint="Assurance vie, PEA, compte-titres, PER, épargne salariale.">
               <Euros id="sit-placements" suffixe="€" valeur={valeur('placements')} onChange={modifier('placements')} />
             </Champ>
           </div>
+
+          {/* Le patrimoine du conjoint reste distinct : la synthèse additionne
+              les deux, mais un conseiller doit savoir qui détient quoi. */}
+          {enCouple && (
+            <div className={styles.grille2}>
+              <Champ id="sit-livret-conj" label={`Épargne sur livret (${prenomConjoint})`}>
+                <Euros id="sit-livret-conj" suffixe="€" valeur={valeur('conjoint_epargne_livret')}
+                  onChange={modifier('conjoint_epargne_livret')} />
+              </Champ>
+              <Champ id="sit-placements-conj" label={`Placements financiers (${prenomConjoint})`}>
+                <Euros id="sit-placements-conj" suffixe="€" valeur={valeur('conjoint_placements')}
+                  onChange={modifier('conjoint_placements')} />
+              </Champ>
+            </div>
+          )}
+
+          {/* Détail par enveloppe : il sert surtout à isoler le PER, bloqué
+              jusqu'à la retraite, du reste des placements disponibles. */}
+          <div className={styles.rangeeOption}>
+            <div className={styles.optionTexte}>
+              <span className={styles.labelRangee}>Détailler les placements par enveloppe</span>
+              <span className={styles.hint}>
+                La synthèse distingue alors ce qui est disponible de ce qui est bloqué.
+              </span>
+            </div>
+            <Bascule actif={!!v.enveloppes_detaillees} onChange={modifier('enveloppes_detaillees')} />
+          </div>
+
+          {v.enveloppes_detaillees && (
+            <>
+              <div className={styles.grille2}>
+                {ENVELOPPES_PLACEMENT.map((env) => (
+                  <Champ key={env.cle} id={`sit-${env.cle}`} label={env.label}>
+                    <Euros id={`sit-${env.cle}`} suffixe="€" valeur={valeur(env.cle)} onChange={modifier(env.cle)} />
+                  </Champ>
+                ))}
+              </div>
+              {detailEnveloppes > 0 && (
+                <p className={styles.totalLigne}>
+                  Total des enveloppes : <strong>{formatCurrency(detailEnveloppes)}</strong>
+                </p>
+              )}
+            </>
+          )}
 
           <div className={styles.grille2}>
             <Champ id="sit-courant" label="Compte courant">
@@ -675,7 +1133,7 @@ function EtapePatrimoine({ v, valeur, modifier, verrouille, manquants }) {
             </Champ>
           </div>
 
-          <Champ id="sit-dettes" label="Dettes / crédits en cours (optionnel)"
+          <Champ id="sit-dettes" label="Dettes et crédits en cours (optionnel)"
             hint="Capital restant dû, tous crédits confondus. Laisse à zéro si tu n'en as pas.">
             <Euros id="sit-dettes" suffixe="€"
               valeur={valeur('dettes')}

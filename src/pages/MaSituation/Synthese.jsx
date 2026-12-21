@@ -1,10 +1,10 @@
-/* Synthèse de fin de parcours, calquée sur la maquette du 14/12/2026.
+/* Synthèse de fin de parcours, calquée sur la maquette du 21/12/2026.
  *
- * Quatre blocs numérotés : répartition du patrimoine, capacité d'épargne
- * mensuelle, fiscalité du foyer, horizon retraite. La maquette sert de
- * référence pour le découpage, les libellés et les repères affichés ; la mise
- * en forme suit la charte du site (fond sombre, tokens du design system)
- * plutôt que celle de la maquette, qui est en clair.
+ * Six blocs numérotés : patrimoine, capacité d'épargne, endettement, fiscalité,
+ * retraite, projets. La maquette sert de référence pour le découpage, les
+ * repères et les libellés ; la mise en forme suit la charte du site (fond
+ * sombre, tokens du design system) plutôt que celle de la maquette, qui est
+ * en clair.
  *
  * Le camembert est en SVG écrit à la main et non avec Chart.js : la politique
  * de sécurité du site interdit les scripts externes (`script-src 'self'`), et
@@ -18,53 +18,72 @@
  */
 
 import { useState } from 'react';
-import { ArrowLeft, Trash2, PieChart, Wallet, Landmark, Hourglass, Info, Printer } from 'lucide-react';
+import {
+  ArrowLeft, Trash2, PieChart, Wallet, Landmark, Hourglass, Info, Printer,
+  Scale, Target, TriangleAlert,
+} from 'lucide-react';
 import Button from '../../components/ui/Button/Button';
 import { formatCurrency } from '../../utils/formatters';
-import { impotDuFoyer, horizonRetraite, totalDepensesCredits } from '../../utils/fiscalite';
+import {
+  impotDuFoyer, horizonRetraite, capaciteEpargne, endettement, patrimoine, projetsDeVie,
+  TAUX_ENDETTEMENT_MAX, SEUIL_IFI,
+} from '../../utils/fiscalite';
 import {
   estEnCouple, controlesCompletion,
-  SITUATIONS_FAMILIALES, RYTHMES_EPARGNE,
+  SITUATIONS_FAMILIALES, RYTHMES_EPARGNE, POSTES_CHARGES,
 } from '../../data/situation';
 import styles from './MaSituation.module.css';
 
-const n = (x) => (Number.isFinite(Number(x)) ? Number(x) : 0);
 const libelle = (liste, code, defaut = '') => liste.find((o) => o.code === code)?.label ?? defaut;
+const pourcent = (x) => `${x.toFixed(1).replace('.', ',')} %`;
 
-/* Couleurs du camembert, reprises des tokens du design system. Un data URI ou
-   un SVG ne peut pas lire une variable CSS : les valeurs sont recopiées. */
-const POSTES = [
-  { cle: 'epargne_livret', label: 'Épargne sur livret',     couleur: '#4ade80' },
-  { cle: 'placements',     label: 'Placements financiers',  couleur: '#a855f7' },
-  { cle: 'compte_courant', label: 'Compte courant',         couleur: '#38bdf8' },
-  { cle: 'immobilier',     label: 'Biens immobiliers',      couleur: '#fbbf24' },
-];
+/* Couleurs des graphiques, reprises des tokens du design system. Un SVG ne
+   peut pas lire une variable CSS : les valeurs sont recopiées. */
+const COULEURS = {
+  livret: '#4ade80',
+  placements: '#a855f7',
+  courant: '#38bdf8',
+  immobilier: '#fbbf24',
+  bloque: '#8079a0',
+};
 
 export default function Synthese({ v, onModifier, onEffacer, enregistrement }) {
   const [confirmation, setConfirmation] = useState(false);
 
-  const postes = POSTES.map((p) => ({ ...p, montant: n(v[p.cle]) }));
-  const brut = postes.reduce((s, p) => s + p.montant, 0);
-  const dettes = n(v.dettes);
+  const couple = estEnCouple(v.situation_familiale);
+  const prenom = String(v.firstName || '').trim() || 'Toi';
+  const prenomConjoint = String(v.conjoint_prenom || '').trim() || 'Conjoint';
 
-  /* Le concubinage partage le train de vie mais pas la déclaration : les
-     revenus du couple comptent ici, alors que le bloc fiscal ne retient que
-     ceux du déclarant. */
-  const revenus = n(v.revenu_mensuel) + (estEnCouple(v.situation_familiale) ? n(v.conjoint_revenu_mensuel) : 0);
-  const charges = n(v.charges_mensuelles);
-  const epargneActuelle = n(v.epargne_mensuelle);
-  const capacite = Math.max(0, revenus - charges);
-  const repere = capacite * 0.5;
-  const ecart = repere - epargneActuelle;
-
+  const pat = patrimoine(v);
+  const epargne = capaciteEpargne(v, POSTES_CHARGES);
+  const dette = endettement(v);
   const impot = impotDuFoyer(v);
   const retraite = horizonRetraite(v.birthDate);
-  const retraiteConjoint = estEnCouple(v.situation_familiale) ? horizonRetraite(v.conjoint_naissance) : null;
-  const depensesCredits = totalDepensesCredits(v);
+  const retraiteConjoint = couple ? horizonRetraite(v.conjoint_naissance) : null;
+  const projets = projetsDeVie(v);
   const completion = controlesCompletion(v);
 
   const situation = libelle(SITUATIONS_FAMILIALES, v.situation_familiale, 'Foyer fiscal');
-  const enfants = n(v.nombre_enfants);
+  const enfants = Math.max(0, Number(v.nombre_enfants) || 0);
+
+  const postesPatrimoine = [
+    { cle: 'livret', label: 'Épargne sur livret', montant: pat.livret, couleur: COULEURS.livret,
+      detail: couple ? `${prenom} : ${formatCurrency(Number(v.epargne_livret) || 0)} · ${prenomConjoint} : ${formatCurrency(Number(v.conjoint_epargne_livret) || 0)}` : null },
+    { cle: 'placements', label: 'Placements financiers', montant: pat.placements, couleur: COULEURS.placements,
+      detail: couple ? `${prenom} : ${formatCurrency(Number(v.placements) || 0)} · ${prenomConjoint} : ${formatCurrency(Number(v.conjoint_placements) || 0)}` : null },
+    { cle: 'courant', label: 'Compte courant', montant: pat.courant, couleur: COULEURS.courant, detail: null },
+    { cle: 'immobilier', label: 'Biens immobiliers', montant: pat.immobilier, couleur: COULEURS.immobilier, detail: null },
+  ];
+
+  /* Répartition par liquidité : ce qui est mobilisable tout de suite, ce qui
+     l'est à quelques jours, ce qui est bloqué jusqu'à la retraite, et la
+     pierre. */
+  const liquidite = pat.brut > 0 ? [
+    { label: 'Disponible', montant: pat.liquide, couleur: COULEURS.livret },
+    { label: 'Financier', montant: pat.financierDisponible, couleur: COULEURS.placements },
+    { label: 'Bloqué (PER)', montant: pat.perBloque, couleur: COULEURS.bloque },
+    { label: 'Immobilier', montant: pat.immobilier, couleur: COULEURS.immobilier },
+  ].filter((p) => p.montant > 0) : [];
 
   return (
     <section className={styles.carteEtape}>
@@ -87,173 +106,294 @@ export default function Synthese({ v, onModifier, onEffacer, enregistrement }) {
 
       <div className={styles.syntheseBlocs}>
 
-        {/* 1 · Répartition du patrimoine */}
+        {/* 1 · Patrimoine */}
         <section className={styles.blocSynthese}>
           <div className={styles.blocSyntheseHead}>
             <div>
-              <h3 className={styles.blocSyntheseTitre}><PieChart size={18} /> 1. Répartition du patrimoine</h3>
-              <p className={styles.blocSyntheseSous}>Catégories déclarées à l&apos;étape patrimoine</p>
+              <h3 className={styles.blocSyntheseTitre}><PieChart size={18} /> 1. Patrimoine</h3>
+              <p className={styles.blocSyntheseSous}>Ce que tu détiens, ce que tu dois, ce qui reste</p>
             </div>
             <div className={styles.blocSyntheseChiffre}>
-              <span className={styles.chiffreLabel}>Total brut déclaré</span>
-              <strong className={styles.chiffreValeur}>{formatCurrency(brut)}</strong>
+              <span className={styles.chiffreLabel}>Patrimoine net</span>
+              <strong className={styles.chiffreValeur}>{formatCurrency(pat.net)}</strong>
             </div>
           </div>
 
-          {brut === 0 ? (
-            <p className={styles.vide}>Aucun actif déclaré (0 €).</p>
+          {pat.brut === 0 ? (
+            <p className={styles.vide}>Aucun actif déclaré à l&apos;étape patrimoine.</p>
           ) : (
-            <div className={styles.donutLigne}>
-              <Donut postes={postes.filter((p) => p.montant > 0)} total={brut} />
-              <ul className={styles.legende}>
-                {postes.map((p) => (
-                  <li key={p.cle} className={styles.legendeItem}>
-                    <span className={styles.pastille} style={{ background: p.couleur }} />
-                    <span className={styles.legendeLabel}>{p.label}</span>
-                    <span className={styles.legendeValeur}>
-                      {formatCurrency(p.montant)}
-                      <span className={styles.legendePct}> · {Math.round((p.montant / brut) * 100)} %</span>
-                    </span>
-                  </li>
-                ))}
-                {dettes > 0 && (
-                  <>
-                    <li className={styles.legendeItem}>
-                      <span className={styles.legendeLabel}>Dettes en cours</span>
-                      <span className={styles.legendeValeur}>− {formatCurrency(dettes)}</span>
+            <>
+              <div className={styles.cartesChiffres}>
+                <Carte label="Patrimoine brut" valeur={formatCurrency(pat.brut)} detail="Somme des actifs déclarés" />
+                <Carte label="Dettes" valeur={pat.dettes > 0 ? `− ${formatCurrency(pat.dettes)}` : formatCurrency(0)}
+                  detail="Capital restant dû" />
+                <Carte label="Patrimoine net" valeur={formatCurrency(pat.net)} detail="Actifs − dettes" accent />
+              </div>
+
+              <div className={styles.donutLigne}>
+                <Donut postes={postesPatrimoine.filter((p) => p.montant > 0)} total={pat.brut} />
+                <ul className={styles.legende}>
+                  {postesPatrimoine.map((p) => (
+                    <li key={p.cle} className={styles.legendeItem}>
+                      <span className={styles.pastille} style={{ background: p.couleur }} />
+                      <span className={styles.legendeLabel}>
+                        {p.label}
+                        {p.detail && <span className={styles.legendeDetail}>{p.detail}</span>}
+                      </span>
+                      <span className={styles.legendeValeur}>
+                        {formatCurrency(p.montant)}
+                        <span className={styles.legendePct}> · {Math.round((p.montant / pat.brut) * 100)} %</span>
+                      </span>
                     </li>
-                    <li className={`${styles.legendeItem} ${styles.legendeTotal}`}>
-                      <span className={styles.legendeLabel}>Patrimoine net</span>
-                      <span className={styles.legendeValeur}>{formatCurrency(brut - dettes)}</span>
-                    </li>
-                  </>
-                )}
-              </ul>
-            </div>
+                  ))}
+                </ul>
+              </div>
+
+              {liquidite.length > 1 && (
+                <>
+                  <p className={styles.comparatifTitre}>Répartition par disponibilité</p>
+                  <BarreEmpilee segments={liquidite} total={pat.brut} />
+                </>
+              )}
+
+              {pat.seuilIfiAtteint && (
+                <p className={styles.note}>
+                  <TriangleAlert size={14} /> Ton immobilier net de crédits atteint
+                  {' '}{formatCurrency(pat.immobilierNet)}, au-delà du seuil de
+                  {' '}{formatCurrency(SEUIL_IFI)} de l&apos;impôt sur la fortune immobilière.
+                  L&apos;abattement de 30 % sur la résidence principale n&apos;est pas pris en compte ici.
+                </p>
+              )}
+            </>
           )}
         </section>
 
-        {/* 2 · Capacité d'épargne mensuelle */}
+        {/* 2 · Capacité d'épargne */}
         <section className={styles.blocSynthese}>
           <div className={styles.blocSyntheseHead}>
             <div>
               <h3 className={styles.blocSyntheseTitre}><Wallet size={18} /> 2. Capacité d&apos;épargne mensuelle</h3>
               <p className={styles.blocSyntheseSous}>
-                Revenus du foyer moins les charges, avec un repère à 50 % et autant gardé
-                pour les imprévus
+                Revenus du foyer moins les charges et les mensualités de prêts
               </p>
             </div>
+            <span className={styles.badgeTmi}>Taux d&apos;épargne : {epargne.tauxEpargne} %</span>
           </div>
 
-          {revenus === 0 ? (
+          {epargne.revenus === 0 ? (
             <p className={styles.vide}>Renseigne tes revenus à l&apos;étape 2 pour voir ce bloc.</p>
           ) : (
             <>
               <div className={styles.cartesChiffres}>
-                <Carte label="Capacité d'épargne" valeur={formatCurrency(capacite)}
-                  detail="Revenus du foyer − charges" accent />
-                <Carte label="Repère prudent (50 %)" valeur={formatCurrency(repere)}
+                <Carte label="Capacité d'épargne"
+                  valeur={epargne.capacite < 0 ? `− ${formatCurrency(Math.abs(epargne.capacite))}` : formatCurrency(epargne.capacite)}
+                  detail={`${formatCurrency(epargne.revenus)} − ${formatCurrency(epargne.charges)} de charges − ${formatCurrency(epargne.mensualitesPrets)} de prêts`}
+                  accent={!epargne.deficit} alerte={epargne.deficit} />
+                <Carte label="Repère prudent (50 %)" valeur={formatCurrency(epargne.repere)}
                   detail="La moitié de la capacité" />
-                <Carte label="Marge imprévus (50 %)" valeur={formatCurrency(capacite - repere)}
+                <Carte label="Marge imprévus (50 %)" valeur={formatCurrency(epargne.margeImprevus)}
                   detail="L'autre moitié, conservée" />
               </div>
 
-              <p className={styles.comparatifTitre}>
-                Épargne déjà mise en place, comparée au repère mobilisable
-              </p>
+              <p className={styles.comparatifTitre}>Épargne déjà en place, comparée au repère</p>
               <div className={styles.cartesChiffres}>
-                <Carte label="Actuellement mis en place" valeur={formatCurrency(epargneActuelle)}
-                  detail={`Rythme : ${libelle(RYTHMES_EPARGNE, v.rythme_epargne, 'non renseigné')}`} />
-                <Carte label="Mobilisable" valeur={formatCurrency(repere)}
-                  detail="Capacité, marge imprévus déduite" />
-                <Carte
-                  label="Écart constaté"
-                  valeur={`${ecart > 0 ? '+' : ''}${formatCurrency(ecart)}`}
-                  detail={ecart > 0
+                <Carte label="Actuellement mis de côté" valeur={formatCurrency(epargne.epargne)}
+                  detail={couple
+                    ? `${prenom} : ${formatCurrency(epargne.epargne1)} · ${prenomConjoint} : ${formatCurrency(epargne.epargne2)}`
+                    : `Rythme : ${libelle(RYTHMES_EPARGNE, v.rythme_epargne, 'non renseigné')}`} />
+                <Carte label="Taux d'épargne" valeur={`${epargne.tauxEpargne} %`}
+                  detail={epargne.compteDansTaux && epargne.perMensualise > 0
+                    ? `Dont ${formatCurrency(epargne.perMensualise)} de PER par mois`
+                    : 'Part des revenus nets mise de côté'} />
+                <Carte label="Écart au repère"
+                  valeur={`${epargne.ecart > 0 ? '+' : ''}${formatCurrency(epargne.ecart)}`}
+                  detail={epargne.ecart > 0
                     ? 'Marge non encore mobilisée'
-                    : ecart < 0
-                      ? 'Épargne au-dessus du repère'
-                      : 'Aligné avec le repère'}
-                />
+                    : epargne.ecart < 0 ? 'Épargne au-dessus du repère' : 'Aligné avec le repère'} />
               </div>
 
-              {revenus - charges - epargneActuelle < 0 && (
+              {epargne.deficit && (
                 <p className={styles.alerte}>
-                  Charges et épargne dépassent les revenus de
-                  {' '}{formatCurrency(charges + epargneActuelle - revenus)} par mois.
+                  <TriangleAlert size={14} /> Charges et mensualités dépassent les revenus de
+                  {' '}{formatCurrency(Math.abs(epargne.capacite))} par mois. L&apos;épargne déclarée
+                  vient alors de réserves existantes, à moins qu&apos;un revenu manque.
+                </p>
+              )}
+              {epargne.incoherence && (
+                <p className={styles.note}>
+                  <TriangleAlert size={14} /> L&apos;épargne déclarée ({formatCurrency(epargne.epargne)})
+                  dépasse la capacité calculée ({formatCurrency(epargne.capacite)}). Vérifie qu&apos;aucun
+                  revenu ne manque et qu&apos;une charge n&apos;est pas comptée deux fois.
                 </p>
               )}
             </>
           )}
         </section>
 
-        {/* 3 · Fiscalité du foyer */}
+        {/* 3 · Endettement */}
         <section className={styles.blocSynthese}>
           <div className={styles.blocSyntheseHead}>
             <div>
-              <h3 className={styles.blocSyntheseTitre}><Landmark size={18} /> 3. Fiscalité du foyer (estimation)</h3>
+              <h3 className={styles.blocSyntheseTitre}><Scale size={18} /> 3. Endettement et capacité d&apos;emprunt</h3>
               <p className={styles.blocSyntheseSous}>
-                Barème progressif, abattement de 10 %, déduction PER et crédits d&apos;impôt
+                Repère des banques : {Math.round(TAUX_ENDETTEMENT_MAX * 100)} % des revenus retenus au maximum
+              </p>
+            </div>
+            <span className={dette.conforme ? styles.badgeConforme : styles.badgeAlerte}>
+              {pourcent(dette.taux)} · {dette.conforme ? 'dans le repère' : 'au-dessus du repère'}
+            </span>
+          </div>
+
+          {dette.revenusRetenus === 0 ? (
+            <p className={styles.vide}>Renseigne tes revenus à l&apos;étape 2 pour voir ce bloc.</p>
+          ) : (
+            <>
+              <div className={styles.cartesChiffres}>
+                <Carte label="Revenus retenus" valeur={formatCurrency(dette.revenusRetenus)}
+                  detail="Nets du travail, plus la part retenue des autres revenus" />
+                <Carte label="Mensualités en cours" valeur={formatCurrency(dette.mensualites)}
+                  detail={dette.capitalRestant > 0 ? `${formatCurrency(dette.capitalRestant)} restant dû` : 'Aucun prêt déclaré'} />
+                <Carte label="Taux d'endettement" valeur={pourcent(dette.taux)}
+                  detail={`Plafond usuel : ${Math.round(TAUX_ENDETTEMENT_MAX * 100)} %`}
+                  accent={dette.conforme} alerte={!dette.conforme} />
+                <Carte label="Reste à vivre" valeur={formatCurrency(dette.resteAVivre)}
+                  detail="Revenus retenus moins les mensualités" />
+              </div>
+
+              <Jauge valeur={dette.taux} max={50} seuil={TAUX_ENDETTEMENT_MAX * 100}
+                label={`Taux d'endettement : ${pourcent(dette.taux)}`} />
+
+              <p className={styles.comparatifTitre}>
+                Capacité d&apos;emprunt résiduelle, à {pourcent(dette.tauxSimulation)} hors assurance
+              </p>
+              <div className={styles.cartesChiffres}>
+                <Carte label="Mensualité encore possible" valeur={formatCurrency(dette.mensualiteResiduelle)}
+                  detail={`Jusqu'à ${formatCurrency(dette.mensualiteMax)} au total`} accent />
+                {dette.capacites.map((c) => (
+                  <Carte key={c.annees} label={`Sur ${c.annees} ans`} valeur={formatCurrency(c.capital)}
+                    detail="Capital empruntable estimé" />
+                ))}
+              </div>
+
+              {pat.dettes > 0 && dette.mensualites === 0 && (
+                <p className={styles.note}>
+                  <TriangleAlert size={14} /> Des dettes ({formatCurrency(pat.dettes)}) sont déclarées
+                  à l&apos;étape patrimoine, sans mensualité détaillée à l&apos;étape 2 : le taux
+                  d&apos;endettement affiché ne les compte pas.
+                </p>
+              )}
+            </>
+          )}
+        </section>
+
+        {/* 4 · Fiscalité */}
+        <section className={styles.blocSynthese}>
+          <div className={styles.blocSyntheseHead}>
+            <div>
+              <h3 className={styles.blocSyntheseTitre}><Landmark size={18} /> 4. Fiscalité du foyer (estimation)</h3>
+              <p className={styles.blocSyntheseSous}>
+                Barème progressif, abattement ou frais réels, déduction PER, décote et avantages fiscaux
               </p>
             </div>
             <span className={styles.badgeTmi}>TMI : {impot.tmi} %</span>
           </div>
 
-          {revenus === 0 ? (
+          {impot.netAnnuel === 0 ? (
             <p className={styles.vide}>Renseigne tes revenus à l&apos;étape 2 pour voir ce bloc.</p>
           ) : (
             <>
               {impot.concubinage && (
                 <p className={styles.note}>
-                  En concubinage, les déclarations sont séparées : l&apos;estimation ne porte
-                  que sur la tienne (ta part plus celle des enfants à charge).
+                  En concubinage, les déclarations sont séparées : l&apos;estimation ne porte que sur
+                  la tienne, avec les enfants que tu as à charge.
                 </p>
               )}
 
               <div className={styles.cartesChiffres}>
                 <Carte label="Nombre de parts" valeur={String(impot.parts).replace('.', ',')}
-                  detail={enfants > 0 ? `${situation} · ${enfants} enfant${enfants > 1 ? 's' : ''}` : situation} />
-                <Carte label="Revenus bruts annuels estimés" valeur={formatCurrency(impot.brutAnnuel)}
-                  detail={`Net annuel : ${formatCurrency(impot.netAnnuel)}`} />
+                  detail={[situation, enfants > 0 ? `${enfants} enfant${enfants > 1 ? 's' : ''}` : null,
+                    impot.parentIsole ? 'parent isolé' : null].filter(Boolean).join(' · ')} />
+                <Carte label="Revenus bruts estimés" valeur={formatCurrency(impot.brutAnnuel)}
+                  detail={`Net perçu : ${formatCurrency(impot.netAnnuel)}`} />
                 <Carte label="Déduction PER" valeur={formatCurrency(impot.deductionPer)}
                   detail={impot.deductionPer > 0
-                    ? (impot.per.impositionCommune
-                      ? `Toi : ${formatCurrency(impot.per.deduit1)} · Conjoint : ${formatCurrency(impot.per.deduit2)}`
-                      : `Déclarant : ${formatCurrency(impot.per.deduit1)}`)
-                    : 'Aucun versement PER'} />
-                <Carte label="Revenu net imposable" valeur={formatCurrency(impot.imposableAnnuel)}
+                    ? (impot.per.commune
+                      ? `${prenom} : ${formatCurrency(impot.per.verse1)} · ${prenomConjoint} : ${formatCurrency(impot.per.verse2)}`
+                      : 'Versements de l’année')
+                    : 'Aucun versement déclaré'} />
+                <Carte label="Revenu imposable" valeur={formatCurrency(impot.imposableAnnuel)}
                   detail={`Quotient familial : ${formatCurrency(impot.qf)}`} />
               </div>
 
               <div className={styles.cartesChiffres}>
-                <Carte label="Impôt brut estimé" valeur={formatCurrency(impot.impotBrut)}
-                  detail="Barème progressif × parts" />
-                <Carte label="Économie d'impôt PER" valeur={formatCurrency(impot.economiePer)}
-                  detail={impot.per.mutualise ? 'Plafond du conjoint mobilisé' : 'Gain lié aux versements'} />
-                <Carte label="Crédits et réductions" valeur={formatCurrency(impot.credits)}
-                  detail={depensesCredits > 0
-                    ? `Pour ${formatCurrency(depensesCredits)} déclarés`
-                    : 'Aucune dépense déclarée'} />
+                <Carte label="Impôt brut" valeur={formatCurrency(impot.impotBrut)}
+                  detail={impot.plafonnementQf ? 'Avantage enfants plafonné' : 'Barème appliqué aux parts'} />
+                <Carte label="Décote" valeur={impot.decote > 0 ? `− ${formatCurrency(impot.decote)}` : formatCurrency(0)}
+                  detail="Allègement des impôts les plus faibles" />
+                <Carte label="Réductions" valeur={impot.reductions > 0 ? `− ${formatCurrency(impot.reductions)}` : formatCurrency(0)}
+                  detail="Limitées à l'impôt dû" />
+                <Carte label="Crédits d'impôt" valeur={impot.credits > 0 ? `− ${formatCurrency(impot.credits)}` : formatCurrency(0)}
+                  detail="Remboursés même sans impôt" />
+              </div>
+
+              <div className={styles.cartesChiffres}>
                 {impot.impotNet < 0 ? (
                   <Carte label="Restitution estimée" valeur={`+ ${formatCurrency(Math.abs(impot.impotNet))}`}
                     detail="Crédits supérieurs à l'impôt dû" accent />
                 ) : (
-                  <Carte label="Impôt net estimé" valeur={formatCurrency(impot.impotNet)}
-                    detail="Impôt brut − crédits" accent />
+                  <Carte label="Impôt sur le revenu" valeur={formatCurrency(impot.impotNet)}
+                    detail="Après décote, réductions et crédits" accent />
                 )}
+                {impot.prelevementsSociaux > 0 && (
+                  <Carte label="Prélèvements sociaux" valeur={formatCurrency(impot.prelevementsSociaux)}
+                    detail="17,2 % sur les revenus fonciers" />
+                )}
+                {impot.pfu > 0 && (
+                  <Carte label="Prélèvement forfaitaire" valeur={formatCurrency(impot.pfu)}
+                    detail="30 % sur les revenus financiers" />
+                )}
+                <Carte label="Total à payer" valeur={formatCurrency(Math.max(0, impot.totalAPayer))}
+                  detail={`Soit ${pourcent(impot.tauxMoyen)} des revenus perçus`} />
               </div>
+
+              <BaremeIR tranches={impot.tranches} />
+
+              {impot.tauxPas > 0 && (
+                <p className={styles.note}>
+                  Ton taux de prélèvement à la source déclaré est de {pourcent(impot.tauxPas)}, soit
+                  {' '}{formatCurrency((impot.basePas * impot.tauxPas) / 100)} prélevés sur l&apos;année,
+                  pour un impôt estimé à {formatCurrency(Math.max(0, impot.impotNet))}.
+                </p>
+              )}
+              {impot.economieTotale > 0 && (
+                <p className={styles.chiffreCle}>
+                  Dispositifs mobilisés : <strong>{formatCurrency(impot.economieTotale)}</strong> d&apos;impôt
+                  évité ou restitué cette année.
+                </p>
+              )}
+              {impot.excesNiches > 0 && (
+                <p className={styles.note}>
+                  <TriangleAlert size={14} /> Le plafond global des niches fiscales est dépassé de
+                  {' '}{formatCurrency(impot.excesNiches)} : cette part n&apos;est pas retenue.
+                </p>
+              )}
+              {impot.excesDons > 0 && (
+                <p className={styles.note}>
+                  <TriangleAlert size={14} /> Tes dons dépassent de {formatCurrency(impot.excesDons)} la
+                  limite de 20 % du revenu imposable ({formatCurrency(impot.plafondDons)}). L&apos;excédent
+                  est reportable sur les cinq années suivantes.
+                </p>
+              )}
             </>
           )}
         </section>
 
-        {/* 4 · Horizon retraite */}
+        {/* 5 · Retraite */}
         <section className={styles.blocSynthese}>
           <div className={styles.blocSyntheseHead}>
             <div>
-              <h3 className={styles.blocSyntheseTitre}><Hourglass size={18} /> 4. Horizon retraite (67 ans)</h3>
-              <p className={styles.blocSyntheseSous}>
-                Le temps qu&apos;il te reste pour préparer ta retraite
-              </p>
+              <h3 className={styles.blocSyntheseTitre}><Hourglass size={18} /> 5. Horizon retraite (67 ans)</h3>
+              <p className={styles.blocSyntheseSous}>Le temps qu&apos;il te reste pour préparer ta retraite</p>
             </div>
             {retraite && <span className={styles.badgeTmi}>Horizon {retraite.anneeCible}</span>}
           </div>
@@ -269,25 +409,17 @@ export default function Synthese({ v, onModifier, onEffacer, enregistrement }) {
               </p>
 
               <div className={styles.cartesChiffres}>
-                <Carte label="Ton âge aujourd'hui" valeur={`${retraite.ageActuel} ans`}
-                  detail="Point de départ" />
+                <Carte label="Ton âge aujourd'hui" valeur={`${retraite.ageActuel} ans`} detail="Point de départ" />
                 <Carte label="Année du taux plein" valeur={String(retraite.anneeCible)}
                   detail="Annulation de la décote" />
-                <Carte
-                  label="Temps restant"
-                  valeur={retraite.atteint ? '0 an' : `${retraite.annees} ans`}
+                <Carte label="Temps restant" valeur={retraite.atteint ? '0 an' : `${retraite.annees} ans`}
                   detail={retraite.atteint
                     ? 'Âge du taux plein atteint'
                     : `soit ${retraite.moisRestants.toLocaleString('fr-FR')} mois d'épargne possibles`}
-                  accent
-                />
+                  accent />
               </div>
 
-              <div className={styles.jauge} role="progressbar"
-                aria-valuenow={Math.round(retraite.pct)} aria-valuemin={0} aria-valuemax={100}
-                aria-label="Avancement vers l'horizon retraite">
-                <div className={styles.jaugeRemplie} style={{ width: `${retraite.pct}%` }} />
-              </div>
+              <Jauge valeur={retraite.pct} max={100} label="Avancement vers l'horizon retraite" />
               <p className={styles.note}>
                 Repère de temps calculé sur 18-67 ans. Il ne tient pas compte des trimestres
                 cotisés : ce n&apos;est pas un calcul de droits.
@@ -295,9 +427,7 @@ export default function Synthese({ v, onModifier, onEffacer, enregistrement }) {
 
               {retraiteConjoint && (
                 <div className={styles.encartConjoint}>
-                  <span className={styles.chiffreLabel}>
-                    {v.conjoint_prenom?.trim() || 'Conjoint ou partenaire'}
-                  </span>
+                  <span className={styles.chiffreLabel}>{prenomConjoint}</span>
                   <span className={styles.encartConjointTexte}>
                     {retraiteConjoint.ageActuel} ans aujourd&apos;hui ·
                     {retraiteConjoint.atteint
@@ -309,17 +439,61 @@ export default function Synthese({ v, onModifier, onEffacer, enregistrement }) {
             </>
           )}
         </section>
+
+        {/* 6 · Projets */}
+        <section className={styles.blocSynthese}>
+          <div className={styles.blocSyntheseHead}>
+            <div>
+              <h3 className={styles.blocSyntheseTitre}><Target size={18} /> 6. Projets de vie</h3>
+              <p className={styles.blocSyntheseSous}>Ce qu&apos;ils demandent, mois après mois</p>
+            </div>
+          </div>
+
+          {projets.lignes.length === 0 ? (
+            <p className={styles.vide}>
+              Aucun projet déclaré. Tu peux en ajouter à l&apos;étape 2 pour chiffrer l&apos;effort
+              mensuel qu&apos;ils demandent.
+            </p>
+          ) : (
+            <>
+              <div className={styles.cartesChiffres}>
+                <Carte label="Effort mensuel requis" valeur={formatCurrency(projets.effortMensuel)}
+                  detail={`Pour réunir ${formatCurrency(projets.reste)}`} accent />
+                <Carte label="Montant visé" valeur={formatCurrency(projets.cible)}
+                  detail={`Déjà réuni : ${formatCurrency(projets.dejaEpargne)}`} />
+                <Carte label="Capacité d'épargne" valeur={formatCurrency(Math.max(0, epargne.capacite))}
+                  detail={projets.effortMensuel > Math.max(0, epargne.capacite)
+                    ? "L'effort dépasse la capacité actuelle"
+                    : 'La capacité couvre cet effort'}
+                  alerte={projets.effortMensuel > Math.max(0, epargne.capacite)} />
+              </div>
+
+              <ul className={styles.legende}>
+                {projets.lignes.map((p, i) => (
+                  <li key={p.id ?? i} className={styles.legendeItem}>
+                    <span className={styles.legendeLabel}>
+                      {p.libelle?.trim() || `Projet ${i + 1}`}
+                      <span className={styles.legendeDetail}>
+                        {formatCurrency(p.cible)} visés en {p.horizon} an{p.horizon > 1 ? 's' : ''}, soit {p.anneeCible}
+                      </span>
+                    </span>
+                    <span className={styles.legendeValeur}>{formatCurrency(p.effortMensuel)} / mois</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
       </div>
 
       <p className={styles.avertissement}>
         <Info size={16} />
         <span>
           Ces montants sont estimés à partir de tes déclarations et d&apos;hypothèses
-          simplificatrices : revenu reconstitué en brut par un ratio moyen du salariat privé,
-          abattement de 10 % appliqué sans plafond, aucun autre revenu pris en compte, barème
-          de l&apos;imposition 2025. Ils donnent un ordre de grandeur pour préparer un
-          échange, et ne remplacent ni ton avis d&apos;imposition ni l&apos;analyse d&apos;un
-          professionnel habilité.
+          simplificatrices : conversion brut-net par taux moyen selon la catégorie, abattement
+          de 10 % appliqué sans plafond, aucun revenu non déclaré ici, barème de l&apos;imposition
+          2025. Ils donnent un ordre de grandeur pour préparer un échange, et ne remplacent ni
+          ton avis d&apos;imposition ni l&apos;analyse d&apos;un professionnel habilité.
         </span>
       </p>
 
@@ -346,14 +520,84 @@ export default function Synthese({ v, onModifier, onEffacer, enregistrement }) {
   );
 }
 
-/* ─── Carte chiffrée ─────────────────────────────────────────────────────── */
+/* ─── Briques d'affichage ────────────────────────────────────────────────── */
 
-function Carte({ label, valeur, detail, accent = false }) {
+function Carte({ label, valeur, detail, accent = false, alerte = false }) {
   return (
-    <div className={`${styles.carteChiffre} ${accent ? styles.carteChiffreAccent : ''}`}>
+    <div className={[
+      styles.carteChiffre,
+      accent ? styles.carteChiffreAccent : '',
+      alerte ? styles.carteChiffreAlerte : '',
+    ].join(' ')}>
       <span className={styles.chiffreLabel}>{label}</span>
       <strong className={styles.carteChiffreValeur}>{valeur}</strong>
       {detail && <span className={styles.carteChiffreDetail}>{detail}</span>}
+    </div>
+  );
+}
+
+/* Jauge simple avec un repère facultatif : sert au taux d'endettement, où le
+   seuil de 35 % compte autant que la valeur, et à l'avancement retraite. */
+function Jauge({ valeur, max, seuil, label }) {
+  const pct = Math.max(0, Math.min(100, (valeur / max) * 100));
+  const depasse = seuil !== undefined && valeur > seuil;
+  return (
+    <div className={styles.jaugeWrap}>
+      <div className={styles.jauge} role="progressbar" aria-label={label}
+        aria-valuenow={Math.round(valeur)} aria-valuemin={0} aria-valuemax={Math.round(max)}>
+        <div className={depasse ? styles.jaugeRemplieAlerte : styles.jaugeRemplie} style={{ width: `${pct}%` }} />
+        {seuil !== undefined && (
+          <span className={styles.jaugeSeuil} style={{ left: `${(seuil / max) * 100}%` }} aria-hidden="true" />
+        )}
+      </div>
+      {seuil !== undefined && (
+        <span className={styles.jaugeLegende}>Repère à {Math.round(seuil)} %</span>
+      )}
+    </div>
+  );
+}
+
+/* Barre empilée : une bande par poste, largeur proportionnelle. */
+function BarreEmpilee({ segments, total }) {
+  return (
+    <div>
+      <div className={styles.barreEmpilee} aria-hidden="true">
+        {segments.map((s) => (
+          <span key={s.label} style={{ width: `${(s.montant / total) * 100}%`, background: s.couleur }} />
+        ))}
+      </div>
+      <ul className={styles.barreLegende}>
+        {segments.map((s) => (
+          <li key={s.label}>
+            <span className={styles.pastille} style={{ background: s.couleur }} />
+            {s.label} · {Math.round((s.montant / total) * 100)} %
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/* Barème : montre où le revenu s'arrête dans chaque tranche. Les tranches non
+   atteintes restent affichées, pour situer la marge avant la suivante. */
+function BaremeIR({ tranches }) {
+  const atteintes = tranches.filter((t) => t.part > 0 || t.taux === 0);
+  if (atteintes.length <= 1) return null;
+
+  return (
+    <div className={styles.bareme}>
+      <p className={styles.comparatifTitre}>Décomposition par tranche</p>
+      {tranches.map((t) => (
+        <div key={t.plancher} className={styles.baremeLigne}>
+          <span className={styles.baremeTaux}>{Math.round(t.taux * 100)} %</span>
+          <div className={styles.baremePiste}>
+            <div className={styles.baremeRemplie} style={{ width: `${t.remplissage}%` }} />
+          </div>
+          <span className={styles.baremeMontant}>
+            {t.impot > 0 ? formatCurrency(t.impot) : '—'}
+          </span>
+        </div>
+      ))}
     </div>
   );
 }
