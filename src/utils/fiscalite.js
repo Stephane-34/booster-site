@@ -466,20 +466,55 @@ export function endettement(v) {
 
 /* ─── Charges, épargne et patrimoine ─────────────────────────────────────── */
 
-/* Total des charges : le détail par poste prend le pas sur le total saisi dès
-   qu'il est renseigné, sans quoi les deux pourraient se contredire. */
-export function chargesMensuelles(v, postes) {
-  if (v.charges_detaillees) {
-    const somme = postes.reduce((s, p) => s + Math.max(0, nombre(v[p.cle])), 0);
-    if (somme > 0) return somme;
-  }
+/* Total des charges. Le détail par poste ne s'y substitue pas tout seul :
+   l'utilisateur le reporte d'un bouton quand il l'a fini, sinon un détail
+   saisi à moitié écraserait un total juste. */
+export function chargesMensuelles(v) {
   return Math.max(0, nombre(v.charges_mensuelles));
+}
+
+/* Matelas de sécurité : combien de mois de charges l'épargne disponible sur
+   livret couvre-t-elle. Le repère usuel est de trois mois ; la jauge est
+   graduée jusqu'à neuf, au-delà le matelas n'est plus le sujet. */
+export const MATELAS_REPERE_MOIS = 3;
+export const MATELAS_ECHELLE_MOIS = 9;
+
+export function matelasSecurite(v) {
+  const couple = estEnCouple(v.situation_familiale);
+  const livret = Math.max(0, nombre(v.epargne_livret)) + (couple ? Math.max(0, nombre(v.conjoint_epargne_livret)) : 0);
+  const sorties = chargesMensuelles(v) + totauxPrets(v).mensualites;
+  const mois = sorties > 0 ? livret / sorties : 0;
+  return {
+    livret, sorties, mois,
+    suffisant: mois >= MATELAS_REPERE_MOIS,
+    pct: Math.min(100, Math.round((mois / MATELAS_ECHELLE_MOIS) * 100)),
+  };
+}
+
+/* Mensualités qui se libèrent, année par année, à mesure que les prêts
+   arrivent à leur terme. Les années déjà passées sont ignorées : un prêt dont
+   la fin est antérieure à l'année en cours n'a rien à libérer. */
+export function liberationsPrets(v) {
+  const annee = new Date().getFullYear();
+  const parAnnee = new Map();
+
+  for (const l of totauxPrets(v).lignes) {
+    const fin = parseInt(String(l?.annee_fin ?? '').trim(), 10);
+    const mensualite = Math.max(0, nombre(l?.mensualite));
+    if (!mensualite || !Number.isFinite(fin) || fin < annee || fin > annee + 45) continue;
+    const entree = parAnnee.get(fin) ?? { annee: fin, montant: 0, types: [] };
+    entree.montant += mensualite;
+    entree.types.push(l?.type ?? 'autre');
+    parAnnee.set(fin, entree);
+  }
+
+  return [...parAnnee.values()].sort((a, b) => a.annee - b.annee);
 }
 
 /* Capacité d'épargne mensuelle du foyer et sa comparaison à l'épargne déjà en
    place. Le repère est fixé à la moitié de la capacité, l'autre moitié restant
    disponible pour les imprévus. */
-export function capaciteEpargne(v, postes) {
+export function capaciteEpargne(v) {
   const couple = estEnCouple(v.situation_familiale);
   const r1 = revenusPersonne(v, 'declarant');
   const r2 = revenusPersonne(v, 'conjoint');
@@ -487,7 +522,7 @@ export function capaciteEpargne(v, postes) {
   const prets = totauxPrets(v);
 
   const revenus = r1.net + r2.net + autres.totalMensuel;
-  const charges = chargesMensuelles(v, postes);
+  const charges = chargesMensuelles(v);
   const capacite = revenus - charges - prets.mensualites;
 
   const epargne1 = Math.max(0, nombre(v.epargne_mensuelle));
@@ -523,18 +558,21 @@ export function patrimoine(v) {
   const placements = Math.max(0, nombre(v.placements)) + (couple ? Math.max(0, nombre(v.conjoint_placements)) : 0);
   const courant = Math.max(0, nombre(v.compte_courant));
   const immobilier = Math.max(0, nombre(v.immobilier));
-  const dettes = Math.max(0, nombre(v.dettes));
 
   const brut = livret + placements + courant + immobilier;
   const perBloque = Math.min(placements, Math.max(0, nombre(v.env_per)));
 
+  /* Les prêts détaillés à l'étape 2 font foi : saisir leurs capitaux restants
+     puis un total de dettes à l'étape 3 reviendrait à les compter deux fois. */
   const prets = totauxPrets(v);
+  const dettesDepuisPrets = prets.lignes.length > 0;
+  const dettes = dettesDepuisPrets ? prets.capitalRestant : Math.max(0, nombre(v.dettes));
   const capitalImmobilier = prets.lignes
     .filter((l) => l?.type === 'immobilier')
     .reduce((s, l) => s + Math.max(0, nombre(l?.capital_restant)), 0);
 
   return {
-    livret, placements, courant, immobilier, dettes,
+    livret, placements, courant, immobilier, dettes, dettesDepuisPrets,
     brut, net: brut - dettes,
     liquide: livret + courant,
     financierDisponible: Math.max(0, placements - perBloque),

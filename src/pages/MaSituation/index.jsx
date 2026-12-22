@@ -415,12 +415,12 @@ function Select({ id, options, valeur, onChange, placeholder = '— Sélectionne
   );
 }
 
-function Euros({ id, valeur, onChange, placeholder = '0', suffixe = '€ / mois' }) {
+function Euros({ id, valeur, onChange, placeholder = '0', suffixe = '€ / mois', readOnly = false }) {
   return (
     <div className={styles.montantWrap}>
       <input
         id={id} type="number" min="0" step="1" inputMode="numeric"
-        className={styles.input} placeholder={placeholder}
+        className={styles.input} placeholder={placeholder} readOnly={readOnly}
         value={valeur === '' || valeur === null || valeur === undefined ? '' : valeur}
         onChange={(e) => onChange(e.target.value === '' ? '' : Number(e.target.value))}
       />
@@ -989,9 +989,7 @@ function EtapeRevenus({ v, valeur, modifier, enCouple }) {
         </legend>
 
         <Champ id="sit-charges" label="Total mensuel"
-          hint={v.charges_detaillees && detailCharges > 0
-            ? `Le détail ci-dessous fait ${formatCurrency(detailCharges)} : c'est lui qui sera retenu.`
-            : 'Loyer, énergie, courses, transport, assurances.'}>
+          hint="Loyer, énergie, courses, transport, assurances. C'est ce total qui sert aux calculs.">
           <Euros id="sit-charges" valeur={valeur('charges_mensuelles')} onChange={modifier('charges_mensuelles')} />
         </Champ>
 
@@ -1001,13 +999,29 @@ function EtapeRevenus({ v, valeur, modifier, enCouple }) {
         </div>
 
         {v.charges_detaillees && (
-          <div className={styles.grille2}>
-            {POSTES_CHARGES.map((poste) => (
-              <Champ key={poste.cle} id={`sit-${poste.cle}`} label={poste.label}>
-                <Euros id={`sit-${poste.cle}`} valeur={valeur(poste.cle)} onChange={modifier(poste.cle)} />
-              </Champ>
-            ))}
-          </div>
+          <>
+            <div className={styles.grille2}>
+              {POSTES_CHARGES.map((poste) => (
+                <Champ key={poste.cle} id={`sit-${poste.cle}`} label={poste.label}>
+                  <Euros id={`sit-${poste.cle}`} valeur={valeur(poste.cle)} onChange={modifier(poste.cle)} />
+                </Champ>
+              ))}
+            </div>
+            {/* Le report est explicite : un détail saisi à moitié écraserait
+                sinon un total juste. */}
+            {detailCharges > 0 && (
+              <div className={styles.rangeeOption}>
+                <span className={styles.optionTexte}>
+                  Le détail fait {formatCurrency(detailCharges)} par mois.
+                </span>
+                <Button variant="outline" size="sm"
+                  onClick={() => modifier('charges_mensuelles')(detailCharges)}
+                  disabled={detailCharges === Number(v.charges_mensuelles)}>
+                  Reporter dans le total
+                </Button>
+              </div>
+            )}
+          </>
         )}
       </fieldset>
 
@@ -1050,6 +1064,23 @@ function EtapeRevenus({ v, valeur, modifier, enCouple }) {
 
 function EtapePatrimoine({ v, valeur, modifier, verrouille, manquants, enCouple, prenom, prenomConjoint }) {
   const detailEnveloppes = ENVELOPPES_PLACEMENT.reduce((s, e) => s + Math.max(0, Number(v[e.cle]) || 0), 0);
+  const prets = totauxPrets(v);
+  const pretsDeclares = prets.lignes.length > 0;
+  const nombrePrets = prets.lignes.length;
+  const capitalPrets = prets.capitalRestant;
+
+  /* Report du détail par enveloppe. En couple, la part déjà attribuée au
+     conjoint est déduite du total avant d'alimenter la ligne du déclarant,
+     faute de quoi les mêmes sommes seraient comptées deux fois. */
+  const reporterEnveloppes = () => {
+    const partConjoint = enCouple ? Math.max(0, Number(v.conjoint_placements) || 0) : 0;
+    if (detailEnveloppes >= partConjoint) {
+      modifier('placements')(detailEnveloppes - partConjoint);
+    } else {
+      modifier('placements')(detailEnveloppes);
+      modifier('conjoint_placements')(0);
+    }
+  };
 
   return (
     <div className={styles.champs}>
@@ -1117,9 +1148,15 @@ function EtapePatrimoine({ v, valeur, modifier, verrouille, manquants, enCouple,
                 ))}
               </div>
               {detailEnveloppes > 0 && (
-                <p className={styles.totalLigne}>
-                  Total des enveloppes : <strong>{formatCurrency(detailEnveloppes)}</strong>
-                </p>
+                <div className={styles.rangeeOption}>
+                  <span className={styles.optionTexte}>
+                    Total des enveloppes : {formatCurrency(detailEnveloppes)}
+                    {enCouple && ` — la part du conjoint (${formatCurrency(Math.max(0, Number(v.conjoint_placements) || 0))}) sera déduite.`}
+                  </span>
+                  <Button variant="outline" size="sm" onClick={reporterEnveloppes}>
+                    Reporter dans les placements
+                  </Button>
+                </div>
               )}
             </>
           )}
@@ -1133,10 +1170,16 @@ function EtapePatrimoine({ v, valeur, modifier, verrouille, manquants, enCouple,
             </Champ>
           </div>
 
-          <Champ id="sit-dettes" label="Dettes et crédits en cours (optionnel)"
-            hint="Capital restant dû, tous crédits confondus. Laisse à zéro si tu n'en as pas.">
-            <Euros id="sit-dettes" suffixe="€"
-              valeur={valeur('dettes')}
+          {/* Quand des prêts sont détaillés à l'étape 2, ce sont eux qui font
+              foi : ressaisir un total ici reviendrait à compter deux fois les
+              mêmes dettes. Le champ affiche alors leur somme, en lecture
+              seule. */}
+          <Champ id="sit-dettes" label="Dettes et crédits en cours"
+            hint={pretsDeclares
+              ? `Repris des ${nombrePrets} prêt${nombrePrets > 1 ? 's' : ''} déclarés à l'étape 2. Modifie-les là-bas pour changer ce montant.`
+              : "Capital restant dû, tous crédits confondus. Laisse à zéro si tu n'en as pas."}>
+            <Euros id="sit-dettes" suffixe="€" readOnly={pretsDeclares}
+              valeur={pretsDeclares ? Math.round(capitalPrets) : valeur('dettes')}
               onChange={(x) => { modifier('dettes')(x); modifier('dettes_renseignees')(true); }} />
           </Champ>
 

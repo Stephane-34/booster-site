@@ -1135,3 +1135,31 @@
   color: var(--color-text);
   font-weight: var(--weight-semibold);
 }
+
+/* Champ repris d'ailleurs et non modifiable ici : il reste lisible, mais la
+   saisie est visiblement close. */
+.input[readonly] {
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  cursor: default;
+}
+
+/* Mensualités qui se libèrent à l'échéance des prêts. */
+.liberations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.liberations li {
+  padding: var(--space-2) var(--space-3);
+  background: rgba(74, 222, 128, 0.08);
+  border: 1px solid rgba(74, 222, 128, 0.3);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.liberations strong {
+  color: var(--color-accent);
+}

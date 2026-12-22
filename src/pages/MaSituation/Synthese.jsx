@@ -26,11 +26,12 @@ import Button from '../../components/ui/Button/Button';
 import { formatCurrency } from '../../utils/formatters';
 import {
   impotDuFoyer, horizonRetraite, capaciteEpargne, endettement, patrimoine, projetsDeVie,
-  TAUX_ENDETTEMENT_MAX, SEUIL_IFI,
+  matelasSecurite, liberationsPrets, TAUX_ENDETTEMENT_MAX, SEUIL_IFI,
+  MATELAS_REPERE_MOIS, MATELAS_ECHELLE_MOIS,
 } from '../../utils/fiscalite';
 import {
-  estEnCouple, controlesCompletion,
-  SITUATIONS_FAMILIALES, RYTHMES_EPARGNE, POSTES_CHARGES,
+  estEnCouple, controlesCompletion, TYPES_PRETS,
+  SITUATIONS_FAMILIALES, RYTHMES_EPARGNE,
 } from '../../data/situation';
 import styles from './MaSituation.module.css';
 
@@ -55,8 +56,10 @@ export default function Synthese({ v, onModifier, onEffacer, enregistrement }) {
   const prenomConjoint = String(v.conjoint_prenom || '').trim() || 'Conjoint';
 
   const pat = patrimoine(v);
-  const epargne = capaciteEpargne(v, POSTES_CHARGES);
+  const epargne = capaciteEpargne(v);
+  const matelas = matelasSecurite(v);
   const dette = endettement(v);
+  const liberations = liberationsPrets(v);
   const impot = impotDuFoyer(v);
   const retraite = horizonRetraite(v.birthDate);
   const retraiteConjoint = couple ? horizonRetraite(v.conjoint_naissance) : null;
@@ -212,6 +215,23 @@ export default function Synthese({ v, onModifier, onEffacer, enregistrement }) {
                     : epargne.ecart < 0 ? 'Épargne au-dessus du repère' : 'Aligné avec le repère'} />
               </div>
 
+              {matelas.sorties > 0 && (
+                <>
+                  <p className={styles.comparatifTitre}>
+                    Matelas de sécurité · {matelas.mois.toFixed(1).replace('.', ',')} mois de charges couverts
+                  </p>
+                  <Jauge valeur={Math.min(matelas.mois, MATELAS_ECHELLE_MOIS)} max={MATELAS_ECHELLE_MOIS}
+                    seuil={MATELAS_REPERE_MOIS} inverse
+                    label={`Matelas de sécurité : ${matelas.mois.toFixed(1)} mois`} />
+                  <p className={styles.note}>
+                    Ton épargne disponible sur livret ({formatCurrency(matelas.livret)}) couvre
+                    {' '}{matelas.mois.toFixed(1).replace('.', ',')} mois de charges et de mensualités
+                    ({formatCurrency(matelas.sorties)} par mois). Le repère usuel est de
+                    {' '}{MATELAS_REPERE_MOIS} mois.
+                  </p>
+                </>
+              )}
+
               {epargne.deficit && (
                 <p className={styles.alerte}>
                   <TriangleAlert size={14} /> Charges et mensualités dépassent les revenus de
@@ -274,6 +294,22 @@ export default function Synthese({ v, onModifier, onEffacer, enregistrement }) {
                     detail="Capital empruntable estimé" />
                 ))}
               </div>
+
+              {liberations.length > 0 && (
+                <>
+                  <p className={styles.comparatifTitre}>Mensualités qui se libèrent</p>
+                  <ul className={styles.liberations}>
+                    {liberations.map((l) => (
+                      <li key={l.annee}>
+                        <strong>+ {formatCurrency(l.montant)} par mois</strong> dès {l.annee}
+                        <span className={styles.legendeDetail}>
+                          fin {l.types.map((t) => libelle(TYPES_PRETS, t, t).toLowerCase()).join(', ')}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
 
               {pat.dettes > 0 && dette.mensualites === 0 && (
                 <p className={styles.note}>
@@ -353,8 +389,20 @@ export default function Synthese({ v, onModifier, onEffacer, enregistrement }) {
                     detail="30 % sur les revenus financiers" />
                 )}
                 <Carte label="Total à payer" valeur={formatCurrency(Math.max(0, impot.totalAPayer))}
-                  detail={`Soit ${pourcent(impot.tauxMoyen)} des revenus perçus`} />
+                  detail={impot.totalAPayer > 0
+                    ? `Soit ${formatCurrency(impot.totalAPayer / 12)} par mois`
+                    : 'Rien à payer cette année'} />
               </div>
+
+              {/* Les deux taux se confondent dans la tête de presque tout le
+                  monde : le taux moyen est ce que l'on paie, la TMI ce que
+                  coûte ou rapporte le prochain euro. */}
+              <p className={styles.chiffreCle}>
+                Ton taux moyen d&apos;imposition est de <strong>{pourcent(impot.tauxMoyen)}</strong> de
+                tes revenus nets. Ta tranche marginale de <strong>{impot.tmi} %</strong> ne s&apos;applique
+                qu&apos;à la dernière part de tes revenus : chaque millier d&apos;euros gagné en plus,
+                ou versé sur un PER, se joue à ce taux-là.
+              </p>
 
               <BaremeIR tranches={impot.tranches} />
 
@@ -468,6 +516,30 @@ export default function Synthese({ v, onModifier, onEffacer, enregistrement }) {
                   alerte={projets.effortMensuel > Math.max(0, epargne.capacite)} />
               </div>
 
+              {(() => {
+                const capacite = Math.max(0, epargne.capacite);
+                const ratio = capacite > 0 ? Math.round((projets.effortMensuel / capacite) * 100) : 100;
+                const confortable = capacite > 0 && projets.effortMensuel <= epargne.repere;
+                const tenable = capacite > 0 && projets.effortMensuel <= capacite;
+                return (
+                  <>
+                    <p className={styles.comparatifTitre}>
+                      {formatCurrency(projets.effortMensuel)} requis pour {formatCurrency(capacite)} de
+                      capacité {capacite > 0 ? `(${Math.min(ratio, 999)} %)` : '(capacité nulle)'}
+                    </p>
+                    <Jauge valeur={Math.min(ratio, 100)} max={100} seuil={50} inverse
+                      label="Part de la capacité d'épargne absorbée par les projets" />
+                    <p className={styles.note}>
+                      {confortable
+                        ? 'Les projets tiennent dans la moitié prudente de ta capacité d’épargne.'
+                        : tenable
+                          ? 'Les projets tiennent dans ta capacité, mais entament la marge gardée pour les imprévus.'
+                          : 'L’effort demandé dépasse ta capacité actuelle : il faudra allonger les horizons ou revoir les montants.'}
+                    </p>
+                  </>
+                );
+              })()}
+
               <ul className={styles.legende}>
                 {projets.lignes.map((p, i) => (
                   <li key={p.id ?? i} className={styles.legendeItem}>
@@ -538,9 +610,12 @@ function Carte({ label, valeur, detail, accent = false, alerte = false }) {
 
 /* Jauge simple avec un repère facultatif : sert au taux d'endettement, où le
    seuil de 35 % compte autant que la valeur, et à l'avancement retraite. */
-function Jauge({ valeur, max, seuil, label }) {
+/* `inverse` dit comment lire le seuil : par défaut il ne doit pas être
+   dépassé (endettement), avec `inverse` il doit au contraire être atteint
+   (matelas de sécurité, part de capacité encore libre). */
+function Jauge({ valeur, max, seuil, label, inverse = false }) {
   const pct = Math.max(0, Math.min(100, (valeur / max) * 100));
-  const depasse = seuil !== undefined && valeur > seuil;
+  const depasse = seuil !== undefined && (inverse ? valeur < seuil : valeur > seuil);
   return (
     <div className={styles.jaugeWrap}>
       <div className={styles.jauge} role="progressbar" aria-label={label}
