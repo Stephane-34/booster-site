@@ -25,6 +25,9 @@ const EmailConfirmed   = lazy(() => import('./pages/EmailConfirmed'));
 const ResetPassword    = lazy(() => import('./pages/ResetPassword'));
 const NotFound         = lazy(() => import('./pages/NotFound'));
 const Contact          = lazy(() => import('./pages/Contact'));
+/* Le back-office est chargé à la demande comme le reste, ce qui a ici un
+   intérêt de plus : son code ne part jamais chez un visiteur ordinaire. */
+const Admin            = lazy(() => import('./pages/Admin'));
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -77,6 +80,12 @@ export default function App() {
               <Route path="/email-confirmed" element={<EmailConfirmed />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/contact" element={<Contact />} />
+              {/* Back-office. Pas de RequireAuth : la page décide elle-même,
+                  et affiche « introuvable » à qui n'est pas habilité plutôt
+                  qu'un refus, qui confirmerait son existence. Ce qui protège
+                  réellement les données reste les politiques SQL, qui exigent
+                  l'habilitation ET le second facteur. */}
+              <Route path="/admin" element={<Admin />} />
               {/* Attrape-tout : le rewrite Vercel sert index.html pour toute
                   URL inconnue, sans quoi une adresse erronée afficherait la
                   page d'accueil sans le dire. */}

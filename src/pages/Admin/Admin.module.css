@@ -1,0 +1,422 @@
+/* Back-office. Même charte que le reste du site, en plus dense : c'est un
+   outil de travail, pas une page de présentation. */
+
+.page {
+  min-height: 100vh;
+  padding-top: calc(var(--nav-height) + var(--space-8));
+  padding-bottom: var(--space-16);
+}
+
+.chargement {
+  padding: var(--space-10) 0;
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+.erreur {
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  background: rgba(248, 113, 113, 0.1);
+  border: 1px solid rgba(248, 113, 113, 0.3);
+  border-radius: var(--radius-md);
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+}
+
+/* ─── En-tête ────────────────────────────────────────────────────────────── */
+
+.entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+.enteteActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-primary-light);
+}
+
+.titre {
+  margin-top: var(--space-1);
+  font-size: clamp(var(--text-2xl), 3vw, var(--text-3xl));
+  font-weight: var(--weight-extrabold);
+  letter-spacing: -0.03em;
+}
+
+.sousTitre {
+  margin-top: 2px;
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+/* ─── Barre d'outils ─────────────────────────────────────────────────────── */
+
+.barreOutils {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.rechercheWrap {
+  position: relative;
+  flex: 1 1 260px;
+}
+
+.rechercheIcone {
+  position: absolute;
+  left: var(--space-3);
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+
+.recherche,
+.select {
+  width: 100%;
+  padding: var(--space-3);
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-family: inherit;
+  outline: none;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.recherche {
+  padding-left: calc(var(--space-3) + 24px);
+}
+
+.select {
+  width: auto;
+  min-width: 190px;
+  cursor: pointer;
+}
+
+.recherche:focus,
+.select:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-glow);
+}
+
+/* ─── Tableau ────────────────────────────────────────────────────────────── */
+
+/* Le tableau déborde sur mobile : il défile dans son conteneur plutôt que de
+   faire défiler la page entière de côté. */
+.tableWrap {
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-secondary);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.table th {
+  padding: var(--space-3) var(--space-4);
+  text-align: left;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-muted);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.table td {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+}
+
+.ligne {
+  cursor: pointer;
+  transition: background var(--transition-fast);
+}
+
+.ligne:hover,
+.ligne:focus-visible {
+  background: var(--color-surface);
+  outline: none;
+}
+
+.ligne strong {
+  color: var(--color-text);
+}
+
+.cellContact {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cellSecondaire {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.pastilleOk,
+.pastilleVide {
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
+
+.pastilleOk {
+  background: rgba(74, 222, 128, 0.12);
+  color: var(--color-accent);
+}
+
+.pastilleVide {
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+}
+
+.vide {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-8);
+  justify-content: center;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.mentionJournal {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+/* ─── Second facteur ─────────────────────────────────────────────────────── */
+
+.facteurCarte {
+  max-width: 480px;
+  margin: var(--space-10) auto;
+  padding: var(--space-8);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  text-align: center;
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+}
+
+.facteurIcone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-full);
+  background: rgba(168, 85, 247, 0.12);
+  color: var(--color-primary-light);
+}
+
+.facteurTitre {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-extrabold);
+}
+
+.facteurTexte {
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+/* Le QR code est fourni en SVG sur fond transparent : sans fond clair il
+   serait illisible sur notre fond sombre. */
+.facteurQr {
+  width: 200px;
+  height: 200px;
+  padding: var(--space-3);
+  background: #fff;
+  border-radius: var(--radius-md);
+}
+
+.facteurSecret {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.facteurSecret code {
+  display: block;
+  margin-top: var(--space-1);
+  padding: var(--space-2);
+  background: var(--color-surface);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  letter-spacing: 0.08em;
+  word-break: break-all;
+}
+
+.facteurForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+  max-width: 260px;
+}
+
+.facteurLabel {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-muted);
+}
+
+.facteurInput {
+  padding: var(--space-3);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.4em;
+  text-align: center;
+  outline: none;
+}
+
+.facteurInput:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-glow);
+}
+
+/* ─── Dossier ────────────────────────────────────────────────────────────── */
+
+.dossierEntete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+.badgeCompletion {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: rgba(168, 85, 247, 0.12);
+  border: 1px solid var(--color-primary);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+}
+
+.ficheIdentite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-5);
+  padding: var(--space-5);
+  margin-bottom: var(--space-6);
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.coordonnees {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.coordonnees li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ficheChiffres {
+  display: flex;
+  gap: var(--space-6);
+}
+
+.ficheChiffreLabel {
+  display: block;
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-muted);
+}
+
+.ficheChiffre {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+}
+
+/* La synthèse est réutilisée telle quelle : ses actions de fin (modifier,
+   effacer) n'ont pas de sens en consultation et sont masquées ici. */
+.syntheseLecture :global(button[type="button"]):last-of-type,
+.syntheseLecture form {
+  pointer-events: none;
+}
+
+.blocResultats {
+  margin-top: var(--space-6);
+  padding: var(--space-5);
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.blocTitre {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  margin-bottom: var(--space-3);
+}
+
+.listeResultats {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.listeResultats li {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: var(--space-3);
+  align-items: baseline;
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+}
+
+.listeResultats strong {
+  color: var(--color-text);
+}
