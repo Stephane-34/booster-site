@@ -420,3 +420,117 @@
 .listeResultats strong {
   color: var(--color-text);
 }
+
+/* ─── Suivi commercial ───────────────────────────────────────────────────── */
+
+.blocSuivi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  margin-bottom: var(--space-6);
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.blocSuiviHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.suiviPilules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.suiviPilule {
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.suiviPilule:hover {
+  border-color: var(--color-border-active);
+  color: var(--color-text);
+}
+
+.suiviPiluleActive {
+  background: rgba(168, 85, 247, 0.14);
+  border-color: var(--color-primary);
+  color: var(--color-text);
+}
+
+.suiviNote {
+  width: 100%;
+  padding: var(--space-3);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  resize: vertical;
+  outline: none;
+}
+
+.suiviNote:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-glow);
+}
+
+.suiviActions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Pastilles d'état, dans la liste. Les couleurs suivent le sens : en attente,
+   engagé, abouti, clos. */
+.suivi_nouveau,
+.suivi_contacte,
+.suivi_rdv_pris,
+.suivi_client,
+.suivi_sans_suite {
+  display: inline-block;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+.suivi_nouveau {
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+}
+
+.suivi_contacte {
+  background: rgba(56, 189, 248, 0.14);
+  color: #7dd3fc;
+}
+
+.suivi_rdv_pris {
+  background: rgba(168, 85, 247, 0.16);
+  color: var(--color-primary-light);
+}
+
+.suivi_client {
+  background: rgba(74, 222, 128, 0.14);
+  color: var(--color-accent);
+}
+
+.suivi_sans_suite {
+  background: rgba(248, 113, 113, 0.1);
+  color: var(--color-danger);
+}

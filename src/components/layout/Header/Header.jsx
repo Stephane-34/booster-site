@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { Menu, X, Lock, LogOut } from 'lucide-react';
+import { Menu, X, Lock, LogOut, ShieldCheck } from 'lucide-react';
 import clsx from 'clsx';
 import Button from '../../ui/Button/Button';
 import Modal from '../../ui/Modal/Modal';
@@ -18,7 +18,13 @@ const NAV_LINKS = [
 ];
 
 export default function Header() {
-  const { isAuthenticated, firstName, signOut } = useAuth();
+  const { isAuthenticated, firstName, signOut, user } = useAuth();
+
+  /* Le lien vers le back-office n'apparaît que pour les habilités. Ce n'est
+     pas une protection : quiconque tape l'adresse arrive sur la page, qui se
+     défend elle-même, et les données restent verrouillées par la base. C'est
+     un confort, pour éviter de retaper l'adresse à chaque fois. */
+  const [habilite, setHabilite] = useState({ pourUser: null, oui: false });
 
   const [scrolled, setScrolled]   = useState(false);
   const [menuOpen, setMenuOpen]   = useState(false);
@@ -40,6 +46,20 @@ export default function Header() {
     window.addEventListener('open-auth-modal', handler);
     return () => window.removeEventListener('open-auth-modal', handler);
   }, []);
+
+  useEffect(() => {
+    if (!user) return undefined;
+    let vivant = true;
+    /* Chargé à la demande : le service du back-office ne doit pas peser sur
+       le premier affichage d'un visiteur ordinaire. */
+    import('../../../services/backoffice')
+      .then(({ monRole }) => monRole())
+      .then((role) => { if (vivant) setHabilite({ pourUser: user.id, oui: Boolean(role) }); })
+      .catch(() => { if (vivant) setHabilite({ pourUser: user.id, oui: false }); });
+    return () => { vivant = false; };
+  }, [user]);
+
+  const montrerAdmin = Boolean(user) && habilite.pourUser === user.id && habilite.oui;
 
   const closeMenu = () => setMenuOpen(false);
 
@@ -107,6 +127,11 @@ export default function Header() {
           <div className={styles.actions}>
             {isAuthenticated ? (
               <>
+                {montrerAdmin && (
+                  <Link to="/admin" className={styles.adminLink} onClick={closeMenu}>
+                    <ShieldCheck size={14} /> Back-office
+                  </Link>
+                )}
                 <Link to="/profil" className={styles.greeting} onClick={closeMenu}>
                   Bonjour{' '}<span className={styles.greetingName}>{firstName || 'toi'}</span>
                 </Link>
@@ -173,6 +198,11 @@ export default function Header() {
             <div className={styles.mobileActions}>
               {isAuthenticated ? (
                 <>
+                  {montrerAdmin && (
+                    <Link to="/admin" className={styles.adminLink} onClick={closeMenu}>
+                      <ShieldCheck size={14} /> Back-office
+                    </Link>
+                  )}
                   <Link to="/profil" className={styles.greeting} onClick={closeMenu}>
                     Bonjour{' '}<span className={styles.greetingName}>{firstName || 'toi'}</span>
                   </Link>

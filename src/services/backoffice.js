@@ -90,6 +90,44 @@ export async function retirerFacteur(factorId) {
   if (error) throw error;
 }
 
+/* ─── Fraîcheur de la vérification ───────────────────────────────────────── */
+
+/* Supabase garde une session au niveau `aal2` tant qu'elle vit, c'est-à-dire
+ * potentiellement des jours. Pour un outil qui affiche les revenus et le
+ * patrimoine de gens réels, c'est trop long : une session laissée ouverte sur
+ * un poste partagé suffirait.
+ *
+ * On impose donc une fraîcheur côté interface : passé ce délai sans activité,
+ * le code à six chiffres est redemandé. Ce n'est pas une barrière
+ * infranchissable, puisque la session reste techniquement valide, mais c'est
+ * ce qui ferme le cas le plus probable : l'écran resté ouvert.
+ */
+const CLE_VERIFICATION = 'booster.backoffice.verifie-le';
+export const FRAICHEUR_MS = 30 * 60 * 1000;
+
+export function marquerVerification() {
+  try {
+    window.sessionStorage.setItem(CLE_VERIFICATION, String(Date.now()));
+  } catch { /* stockage indisponible : on redemandera le code, c'est sans gravité */ }
+}
+
+/* `sessionStorage` et non `localStorage` : la vérification ne doit pas
+   survivre à la fermeture de l'onglet. */
+export function verificationFraiche() {
+  try {
+    const marque = Number(window.sessionStorage.getItem(CLE_VERIFICATION));
+    return Number.isFinite(marque) && Date.now() - marque < FRAICHEUR_MS;
+  } catch {
+    return false;
+  }
+}
+
+export function oublierVerification() {
+  try {
+    window.sessionStorage.removeItem(CLE_VERIFICATION);
+  } catch { /* rien à faire */ }
+}
+
 /* ─── Journal ────────────────────────────────────────────────────────────── */
 
 /* Trace une consultation ou un export. Volontairement silencieuse en cas
@@ -139,4 +177,31 @@ export async function chargerDossier(userId) {
   const { data, error } = await supabase.rpc('backoffice_dossier', { cible: userId });
   if (error) throw error;
   return data ?? null;
+}
+
+/* ─── Suivi commercial ───────────────────────────────────────────────────── */
+
+export const STATUTS_SUIVI = [
+  { code: 'nouveau',    label: 'Nouveau' },
+  { code: 'contacte',   label: 'Contacté' },
+  { code: 'rdv_pris',   label: 'Rendez-vous pris' },
+  { code: 'client',     label: 'Client' },
+  { code: 'sans_suite', label: 'Sans suite' },
+];
+
+/* Une ligne par candidat, créée à la première mise à jour. `maj_par` est
+   imposé par les politiques : on ne peut écrire que sous son propre nom. */
+export async function enregistrerSuivi(userId, { statut, note }) {
+  const { data: session } = await supabase.auth.getUser();
+  const auteur = session?.user?.id;
+  if (!auteur) throw new Error('Session expirée.');
+
+  const { data, error } = await supabase
+    .from('candidat_suivi')
+    .upsert({ user_id: userId, statut, note: note || null, maj_par: auteur }, { onConflict: 'user_id' })
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
 }

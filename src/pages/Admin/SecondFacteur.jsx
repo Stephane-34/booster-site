@@ -13,7 +13,10 @@ import Button from '../../components/ui/Button/Button';
 import { facteursInscrits, inscrireFacteur, confirmerFacteur } from '../../services/backoffice';
 import styles from './Admin.module.css';
 
-export default function SecondFacteur({ onValide }) {
+/* `dejaVerifie` : la session est au bon niveau mais la vérification a vieilli.
+   Le message change, car redemander « protège ton accès » à quelqu'un qui a
+   déjà tout configuré serait incompréhensible. */
+export default function SecondFacteur({ onValide, dejaVerifie = false }) {
   /* 'chargement' → 'inscription' (aucun appareil connu) → 'verification' */
   const [etape, setEtape] = useState('chargement');
   const [facteur, setFacteur] = useState(null);
@@ -82,10 +85,13 @@ export default function SecondFacteur({ onValide }) {
 
       {etape === 'verification' ? (
         <>
-          <h1 className={styles.facteurTitre}>Code de vérification</h1>
+          <h1 className={styles.facteurTitre}>
+            {dejaVerifie ? 'Reprends la main' : 'Code de vérification'}
+          </h1>
           <p className={styles.facteurTexte}>
-            Ouvre ton application d&apos;authentification et saisis le code à six chiffres
-            affiché pour Booster.
+            {dejaVerifie
+              ? "Le back-office redemande ton code après une demi-heure sans activité, pour qu'un écran resté ouvert ne donne pas accès aux dossiers."
+              : "Ouvre ton application d'authentification et saisis le code à six chiffres affiché pour Booster."}
           </p>
         </>
       ) : !enrolement ? (

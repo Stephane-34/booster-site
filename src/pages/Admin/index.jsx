@@ -22,6 +22,7 @@ import NotFound from '../NotFound';
 import { useAuth } from '../../contexts/auth';
 import {
   monRole, niveauAuthentification, listerCandidats, tracer,
+  verificationFraiche, marquerVerification, STATUTS_SUIVI,
 } from '../../services/backoffice';
 import { versCsv, telechargerCsv } from '../../utils/csv';
 import { formatCurrency } from '../../utils/formatters';
@@ -45,12 +46,15 @@ const COLONNES_EXPORT = [
   { cle: 'charges', titre: 'Charges mensuelles' },
   { cle: 'epargne', titre: 'Épargne mensuelle' },
   { cle: 'modules_valides', titre: 'Modules validés' },
+  { titre: 'Suivi', valeur: (c) => libelleSuivi(c.suivi_statut) },
+  { titre: 'Note interne', valeur: (c) => c.suivi_note ?? '' },
   { titre: 'Recueil rempli', valeur: (c) => (c.situation_maj ? 'oui' : 'non') },
   { titre: 'Inscrit le', valeur: (c) => dateCourte(c.created_at) },
   { titre: 'Dernière connexion', valeur: (c) => dateCourte(c.derniere_connexion) },
 ];
 
 const dateCourte = (iso) => (iso ? new Date(iso).toLocaleDateString('fr-FR') : '');
+const libelleSuivi = (code) => STATUTS_SUIVI.find((s) => s.code === code)?.label ?? 'Nouveau';
 
 export default function Admin() {
   const { user, loading: authEnCours } = useAuth();
@@ -79,12 +83,26 @@ export default function Admin() {
      adresse n'existe pas. */
   if (!connu || !acces.role) return <NotFound />;
 
+  /* Deux conditions, et non une : la session doit être au niveau `aal2`, et
+     la vérification doit dater de moins d'une demi-heure. Supabase garderait
+     sinon le niveau pendant des jours, ce qui laisserait un écran ouvert sur
+     un poste partagé donner accès aux revenus de tout le monde. */
+  const ouvert = acces.niveau?.actuel === 'aal2' && verificationFraiche();
+
   return (
     <div className={styles.page}>
       <div className="container">
-        {acces.niveau?.actuel === 'aal2'
+        {ouvert
           ? <Console role={acces.role} />
-          : <SecondFacteur onValide={() => setAcces((a) => ({ ...a, niveau: { actuel: 'aal2', requis: 'aal2' } }))} />}
+          : (
+            <SecondFacteur
+              dejaVerifie={acces.niveau?.actuel === 'aal2'}
+              onValide={() => {
+                marquerVerification();
+                setAcces((a) => ({ ...a, niveau: { actuel: 'aal2', requis: 'aal2' } }));
+              }}
+            />
+          )}
       </div>
     </div>
   );
@@ -132,6 +150,13 @@ function Console({ role }) {
       if (filtre === 'recueil' && !c.situation_maj) return false;
       if (filtre === 'sans-recueil' && c.situation_maj) return false;
       if (filtre === 'academie' && !c.modules_valides) return false;
+      if (filtre.startsWith('suivi:')) {
+        const attendu = filtre.slice(6);
+        const courant = c.suivi_statut ?? 'nouveau';
+        if (attendu === 'a-rappeler') {
+          if (!['nouveau', 'contacte'].includes(courant)) return false;
+        } else if (courant !== attendu) return false;
+      }
       if (!motif) return true;
       return [c.first_name, c.last_name, c.email, c.ville, c.school]
         .some((champ) => String(champ ?? '').toLowerCase().includes(motif));
@@ -144,7 +169,10 @@ function Console({ role }) {
       /* Priorité : un dossier rempli et une capacité d'épargne élevée font un
          rendez-vous mieux préparé qu'un dossier vide. */
       if (tri === 'priorite') {
-        const score = (c) => (c.situation_maj ? 1000 : 0) + Math.max(0, nombre(c.revenu) - nombre(c.charges));
+        const score = (c) => {
+          const traite = ['client', 'sans_suite'].includes(c.suivi_statut) ? -5000 : 0;
+          return traite + (c.situation_maj ? 1000 : 0) + Math.max(0, nombre(c.revenu) - nombre(c.charges));
+        };
         return score(b) - score(a);
       }
       return new Date(b.created_at) - new Date(a.created_at);
@@ -203,6 +231,12 @@ function Console({ role }) {
           <option value="recueil">Recueil rempli</option>
           <option value="sans-recueil">Recueil vide</option>
           <option value="academie">Académie commencée</option>
+          <optgroup label="Suivi">
+            {STATUTS_SUIVI.map((s) => (
+              <option key={s.code} value={`suivi:${s.code}`}>{s.label}</option>
+            ))}
+            <option value="suivi:a-rappeler">À traiter (nouveau ou contacté)</option>
+          </optgroup>
         </select>
         <select className={styles.select} value={tri} onChange={(e) => setTri(e.target.value)}
           aria-label="Trier">
@@ -226,7 +260,7 @@ function Console({ role }) {
           <table className={styles.table}>
             <thead>
               <tr>
-                <th>Nom</th><th>Contact</th><th>École</th><th>Ville</th>
+                <th>Nom</th><th>Suivi</th><th>Contact</th><th>École</th><th>Ville</th>
                 <th>Revenus</th><th>Recueil</th><th>Académie</th><th>Inscrit le</th>
               </tr>
             </thead>
@@ -237,6 +271,12 @@ function Console({ role }) {
                   className={styles.ligne}>
                   <td>
                     <strong>{[c.first_name, c.last_name].filter(Boolean).join(' ') || '—'}</strong>
+                  </td>
+                  <td>
+                    <span className={styles[`suivi_${c.suivi_statut ?? 'nouveau'}`]}>
+                      {libelleSuivi(c.suivi_statut)}
+                    </span>
+                    {c.suivi_note && <span className={styles.cellSecondaire} title={c.suivi_note}>note</span>}
                   </td>
                   <td className={styles.cellContact}>
                     {c.email}

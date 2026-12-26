@@ -12,16 +12,83 @@
  */
 
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Mail, Phone, GraduationCap, CalendarDays, FileText } from 'lucide-react';
+import { ArrowLeft, Mail, Phone, GraduationCap, CalendarDays, FileText, Check } from 'lucide-react';
 import Button from '../../components/ui/Button/Button';
 import Synthese from '../MaSituation/Synthese';
-import { chargerDossier, tracer } from '../../services/backoffice';
+import { chargerDossier, tracer, enregistrerSuivi, STATUTS_SUIVI } from '../../services/backoffice';
 import { controlesCompletion } from '../../data/situation';
 import styles from './Admin.module.css';
 
 const dateLongue = (iso) => (iso
   ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
   : '—');
+
+/* Suivi commercial : où en est le dossier, et ce que le dernier appel a
+   appris. Volontairement placé en haut, avant la synthèse : c'est la première
+   chose à savoir avant de décrocher son téléphone. */
+function Suivi({ userId, initial }) {
+  const [statut, setStatut] = useState(initial?.statut ?? 'nouveau');
+  const [note, setNote] = useState(initial?.note ?? '');
+  const [etat, setEtat] = useState('repos');   // 'repos' | 'envoi' | 'enregistre'
+
+  const propre = statut === (initial?.statut ?? 'nouveau') && note === (initial?.note ?? '');
+
+  const enregistrer = async () => {
+    setEtat('envoi');
+    try {
+      await enregistrerSuivi(userId, { statut, note });
+      setEtat('enregistre');
+    } catch (err) {
+      setEtat('repos');
+      /* Le refus vient presque toujours d'une session dont le second facteur a
+         expiré : le dire plutôt que d'afficher un message technique. */
+      window.alert(err.message?.includes('policy')
+        ? 'Enregistrement refusé : ta vérification a peut-être expiré. Recharge la page.'
+        : (err.message || "L'enregistrement a échoué."));
+    }
+  };
+
+  return (
+    <section className={styles.blocSuivi}>
+      <div className={styles.blocSuiviHead}>
+        <h2 className={styles.blocTitre}>Suivi</h2>
+        {initial?.updated_at && (
+          <span className={styles.cellSecondaire}>
+            Dernière mise à jour par {initial.maj_par_nom ?? 'un conseiller'} le
+            {' '}{new Date(initial.updated_at).toLocaleDateString('fr-FR')}
+          </span>
+        )}
+      </div>
+
+      <div className={styles.suiviPilules}>
+        {STATUTS_SUIVI.map((s) => (
+          <button key={s.code} type="button"
+            className={[styles.suiviPilule, statut === s.code ? styles.suiviPiluleActive : ''].join(' ')}
+            onClick={() => { setStatut(s.code); setEtat('repos'); }}>
+            {s.label}
+          </button>
+        ))}
+      </div>
+
+      <label htmlFor="note-suivi" className={styles.facteurLabel}>Note interne</label>
+      <textarea id="note-suivi" className={styles.suiviNote} rows={3}
+        value={note} onChange={(e) => { setNote(e.target.value); setEtat('repos'); }}
+        placeholder="Ce qu'il faut retenir du dernier échange." />
+      {/* Rappel utile : une note sur une personne reste une donnée
+          personnelle, communicable à l'intéressé s'il la demande. */}
+      <p className={styles.cellSecondaire}>
+        Visible des seuls conseillers, mais communicable au candidat s&apos;il en fait la demande.
+      </p>
+
+      <div className={styles.suiviActions}>
+        <Button variant="primary" size="sm" onClick={enregistrer}
+          loading={etat === 'envoi'} disabled={propre || etat === 'envoi'}>
+          {etat === 'enregistre' ? <><Check size={15} /> Enregistré</> : 'Enregistrer le suivi'}
+        </Button>
+      </div>
+    </section>
+  );
+}
 
 export default function Dossier({ userId, onFermer }) {
   const [dossier, setDossier] = useState(null);
@@ -93,6 +160,8 @@ export default function Dossier({ userId, onFermer }) {
           </div>
         </div>
       </header>
+
+      <Suivi key={userId} userId={userId} initial={dossier.suivi} />
 
       {!situation ? (
         <p className={styles.vide}>
