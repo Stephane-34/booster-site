@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import Button from '../../components/ui/Button/Button';
 import EspaceNav from '../../components/layout/EspaceNav/EspaceNav';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../contexts/auth';
 import { getSituation, saveSituation, deleteSituation, updateProfile } from '../../services/supabase';
 import {
   ETAPES, STATUTS, SITUATIONS_FAMILIALES, LOGEMENTS, NOMBRES_ENFANTS,

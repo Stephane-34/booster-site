@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Navigate } from 'react-router-dom';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../contexts/auth';
 
 /* Wrapper de route : si l'utilisateur n'est pas connecté, redirige vers / et
    déclenche l'ouverture du modal via un event global écouté par Header.

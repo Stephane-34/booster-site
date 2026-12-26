@@ -5,13 +5,13 @@ import {
   Calendar, Lock, RotateCw, Wallet, Banknote, Sparkles, Hourglass, PiggyBank, Cookie,
   ClipboardList,
 } from 'lucide-react';
-import { getCookieConsent } from '../../components/layout/CookieBanner/CookieBanner';
+import { getCookieConsent } from '../../utils/cookieConsent';
 import clsx from 'clsx';
 import Modal from '../../components/ui/Modal/Modal';
 import AuthForm from '../../components/sections/AuthForm/AuthForm';
 import Badge from '../../components/ui/Badge/Badge';
 import Button from '../../components/ui/Button/Button';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../contexts/auth';
 import { computeFutureValue, computeRequiredMonthly, computeMonthsToGoal } from '../../utils/calculators';
 import { formatCurrency } from '../../utils/formatters';
 import { HUBSPOT_CALENDAR_URL, HUBSPOT_CALENDAR_EMBED_URL } from '../../config/booking';

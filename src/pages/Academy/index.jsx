@@ -123,13 +123,11 @@ export default function Academy() {
   const { userStart, completed, loading: progressLoading, saveResult } = useAcademyProgress();
   const [simulated, setSimulated] = useState(() => Date.now());
 
-  /* Aligne `simulated` sur `userStart` dès qu'on connaît la vraie date
-     de démarrage. Sinon le calendrier partirait du fallback initial et
-     afficherait une semaine aberrante le temps du chargement du profil. */
-  useEffect(() => {
-    setSimulated((s) => Math.max(s, Date.now()));
-  }, [userStart]);
-
+  /* `simulated` part de maintenant et n'avance que par le bouton de
+     simulation. Un effet remettait cette valeur au présent à chaque fois que
+     `userStart` changeait : inutile, puisque l'état initial est déjà le
+     présent, et coûteux puisqu'il forçait un rendu de plus au chargement du
+     profil. */
   const simulateDay = () => setSimulated((s) => s + DAY_MS);
 
   /* État du calendrier : semaine en cours, jour dans la semaine, dernier
@@ -611,29 +609,34 @@ function ProgressionSection({ academy, completed, onOpenModule }) {
    les 1560 questions pèsent ~950 Ko et ne concernent qu'un module à la fois
    (cf. weeks.js). Retourne null tant que le chargement est en cours. */
 function useModuleQuestions(moduleId) {
-  const [questions, setQuestions] = useState(null);
+  /* L'état retient de quel module viennent les questions. C'est ce qui permet
+     de renvoyer `null` dès le changement de module, par dérivation, au lieu
+     de le poser dans l'effet : le `setQuestions(null)` en tête d'effet
+     coûtait un rendu supplémentaire à chaque ouverture, et laissait surtout
+     passer un rendu intermédiaire où les questions de l'ancien module
+     s'affichaient sous le titre du nouveau. */
+  const [charge, setCharge] = useState({ moduleId: null, questions: null });
 
   useEffect(() => {
-    if (!moduleId) { setQuestions(null); return; }
+    if (!moduleId) return undefined;
     let vivant = true;
-    setQuestions(null);
     const semaine = weekOfModule(moduleId);
     loadWeekQuestions(semaine)
       /* Les options sont permutées à la volée : le corpus place la bonne
          réponse en B une fois sur deux (cf. utils/quizShuffle.js). */
       .then((parModule) => {
-        if (vivant) setQuestions(melangerQuestions(parModule?.[moduleId] ?? [], moduleId));
+        if (vivant) setCharge({ moduleId, questions: melangerQuestions(parModule?.[moduleId] ?? [], moduleId) });
       })
       .catch((err) => {
         /* Réseau coupé ou chunk absent : on retombe sur une liste vide plutôt
            que de laisser la vue bloquée sur son écran de chargement. */
         console.error('[Academy] chargement des questions', err);
-        if (vivant) setQuestions([]);
+        if (vivant) setCharge({ moduleId, questions: [] });
       });
     return () => { vivant = false; };
   }, [moduleId]);
 
-  return questions;
+  return moduleId && charge.moduleId === moduleId ? charge.questions : null;
 }
 
 /* ─── Section "Ma semaine en cours" ───────────────────────── */
@@ -799,7 +802,14 @@ function DashboardSection({
 
           <div className={styles.livretBody}>
             {moduleTab === 'quiz' && (
+              /* `key` : la vue s'ouvre sur le récap quand le module a déjà été
+                 fait. Comme la progression arrive de façon asynchrone, le
+                 record peut apparaître après coup ; changer la clé remonte
+                 alors la vue sur le récap, là où il fallait auparavant un
+                 effet qui forçait l'état. Le bouton « Recommencer », lui, ne
+                 touche pas à la clé et continue de fonctionner. */
               <ModuleQuizView
+                key={existingRecord ? 'recap' : 'quiz'}
                 day={dayWithQuestions}
                 existingRecord={existingRecord}
                 onSubmit={(results) => saveQuizResult(dayWithQuestions, results)}
@@ -1349,12 +1359,9 @@ function StampSeal({ ok }) {
 function ModuleQuizView({ day, existingRecord, onSubmit }) {
   const [idx, setIdx]           = useState(0);
   const [answers, setAnswers]   = useState({});
+  /* Un module déjà complété s'ouvre directement sur son récap (voir la `key`
+     posée par la vue parente). */
   const [showResults, setShow]  = useState(!!existingRecord);
-
-  /* Si on ré-ouvre un module déjà complété, on affiche direct le récap. */
-  useEffect(() => {
-    if (existingRecord) setShow(true);
-  }, [existingRecord]);
 
   const total = day.questions.length;
   const current = day.questions[idx];
@@ -1531,15 +1538,15 @@ function ModuleFlashcardsView({ cards }) {
     return order.filter((id) => (mastery[id] || 'review') === filter);
   }, [order, filter, mastery]);
 
-  useEffect(() => { setIndex(0); setFlipped(false); }, [filter]);
-  useEffect(() => {
-    if (index >= visible.length && visible.length > 0) setIndex(visible.length - 1);
-  }, [visible, index]);
+  /* L'index est borné par dérivation plutôt que corrigé après coup : marquer
+     une carte comme sue raccourcit la liste visible, et l'index pouvait
+     pointer au-delà le temps d'un rendu. */
+  const indexBorne = visible.length > 0 ? Math.min(index, visible.length - 1) : 0;
 
   const known      = cards.filter((c) => mastery[c.id] === 'known').length;
   const reviewN    = cards.length - known;
   const pctKnown   = cards.length ? Math.round((known / cards.length) * 100) : 0;
-  const current    = visible.length > 0 ? cardsById[visible[index]] : null;
+  const current    = visible.length > 0 ? cardsById[visible[indexBorne]] : null;
 
   const goNext = useCallback(() => {
     setFlipped(false);
@@ -1588,7 +1595,7 @@ function ModuleFlashcardsView({ cards }) {
         {filters.map((f) => (
           <button
             key={f.id}
-            onClick={() => setFilter(f.id)}
+            onClick={() => { setFilter(f.id); setIndex(0); setFlipped(false); }}
             className={`${styles.flashFilter} ${filter === f.id ? styles.flashFilterActive : ''}`}
           >
             {f.label}
@@ -1603,7 +1610,7 @@ function ModuleFlashcardsView({ cards }) {
         </div>
       ) : (
         <>
-          <div className={styles.flashCount}>Fiche {index + 1} / {visible.length}</div>
+          <div className={styles.flashCount}>Fiche {indexBorne + 1} / {visible.length}</div>
           <div
             ref={sceneRef}
             tabIndex={0}

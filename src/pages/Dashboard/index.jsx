@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import Badge from '../../components/ui/Badge/Badge';
 import Button from '../../components/ui/Button/Button';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../contexts/auth';
 import { formatCurrency } from '../../utils/formatters';
 import styles from './Dashboard.module.css';
 

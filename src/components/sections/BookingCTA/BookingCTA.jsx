@@ -8,7 +8,7 @@
 import { Calendar, Clock, User, CheckCircle, Lock } from 'lucide-react';
 import Badge from '../../ui/Badge/Badge';
 import Button from '../../ui/Button/Button';
-import { useAuth } from '../../../contexts/AuthContext';
+import { useAuth } from '../../../contexts/auth';
 import { HUBSPOT_CALENDAR_EMBED_URL } from '../../../config/booking';
 import styles from './BookingCTA.module.css';
 

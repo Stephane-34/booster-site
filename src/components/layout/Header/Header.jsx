@@ -5,7 +5,7 @@ import clsx from 'clsx';
 import Button from '../../ui/Button/Button';
 import Modal from '../../ui/Modal/Modal';
 import AuthForm from '../../sections/AuthForm/AuthForm';
-import { useAuth } from '../../../contexts/AuthContext';
+import { useAuth } from '../../../contexts/auth';
 import styles from './Header.module.css';
 
 /* cta: true → texte vert (Investir, Académie)

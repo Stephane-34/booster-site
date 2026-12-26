@@ -6,7 +6,7 @@ import Hero from '../../components/sections/Hero/Hero';
    Le composant et ses données restent en place, il suffit de décommenter. */
 // import Testimonials from '../../components/sections/Testimonials/Testimonials';
 import Badge from '../../components/ui/Badge/Badge';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../contexts/auth';
 import styles from './Home.module.css';
 
 export default function Home() {

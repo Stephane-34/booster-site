@@ -1,10 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { User, Mail, Lock, LogOut, ShieldAlert, Calendar, Phone, Download, Trash2, GraduationCap } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Button from '../../components/ui/Button/Button';
 import Modal from '../../components/ui/Modal/Modal';
 import EspaceNav from '../../components/layout/EspaceNav/EspaceNav';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../contexts/auth';
 import {
   updateProfile, updateEmail, updatePassword,
   deleteCurrentUser, exportUserData,
@@ -29,8 +29,13 @@ export default function Profile() {
         </div>
 
         <div className={styles.grid}>
-          <ProfileCard user={user} profile={profile} onSaved={refreshProfile} />
-          <EmailCard currentEmail={user?.email} />
+          {/* `key` : les deux cartes initialisent leurs champs au montage. Les
+              remonter quand l'identité change (arrivée du profil, changement
+              de compte) remplit les champs sans effet de synchronisation, et
+              sans écraser une saisie en cours le reste du temps. */}
+          <ProfileCard key={profile?.id ?? user?.id ?? 'anonyme'}
+            user={user} profile={profile} onSaved={refreshProfile} />
+          <EmailCard key={user?.email ?? 'anonyme'} currentEmail={user?.email} />
           <PasswordCard />
           <DangerCard user={user} onSignOut={signOut} />
         </div>
@@ -45,29 +50,27 @@ export default function Profile() {
        avant la migration) de compléter les données manquantes. ─────────── */
 function ProfileCard({ user, profile, onSaved }) {
   const fallback = user?.user_metadata ?? {};
-  const [gender,          setGender]          = useState('');
-  const [firstName,       setFirstName]       = useState('');
-  const [lastName,        setLastName]        = useState('');
-  const [birthDate,       setBirthDate]       = useState('');
-  const [phone,           setPhone]           = useState('');
-  const [school,          setSchool]          = useState('');
-  const [newsletterOptIn, setNewsletterOptIn] = useState(false);
+
+  /* Les champs partent directement des valeurs connues. On préfère la ligne
+     profiles ; à défaut on retombe sur user_metadata, utile juste après
+     l'inscription, avant que le trigger ait alimenté profiles.
+
+     Ces valeurs ne sont lues qu'au montage : c'est voulu, un formulaire en
+     cours de saisie ne doit pas se faire réécrire sous les doigts. Quand le
+     profil arrive enfin (ou change d'utilisateur), le parent remonte la carte
+     par sa `key`, et les champs repartent des bonnes valeurs. */
+  const depart = (champProfil, champMeta) =>
+    profile?.[champProfil] ?? fallback[champMeta ?? champProfil] ?? '';
+
+  const [gender,          setGender]          = useState(() => depart('gender'));
+  const [firstName,       setFirstName]       = useState(() => depart('first_name'));
+  const [lastName,        setLastName]        = useState(() => depart('last_name'));
+  const [birthDate,       setBirthDate]       = useState(() => depart('birth_date'));
+  const [phone,           setPhone]           = useState(() => depart('phone'));
+  const [school,          setSchool]          = useState(() => depart('school'));
+  const [newsletterOptIn, setNewsletterOptIn] = useState(() => !!profile?.newsletter_opt_in);
   const [status,          setStatus]          = useState({ type: null, msg: '' });
   const [loading,         setLoading]         = useState(false);
-
-  /* Initialise dès que profile ou user_metadata sont disponibles. On préfère
-     la ligne profiles ; à défaut on retombe sur user_metadata (utile
-     immédiatement après inscription avant que le trigger ait alimenté profiles). */
-  useEffect(() => {
-    setGender         (profile?.gender            ?? fallback.gender          ?? '');
-    setFirstName      (profile?.first_name        ?? fallback.first_name      ?? '');
-    setLastName       (profile?.last_name         ?? fallback.last_name       ?? '');
-    setBirthDate      (profile?.birth_date        ?? fallback.birth_date      ?? '');
-    setPhone          (profile?.phone             ?? fallback.phone           ?? '');
-    setSchool         (profile?.school            ?? fallback.school          ?? '');
-    setNewsletterOptIn(!!profile?.newsletter_opt_in);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profile, user]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -228,11 +231,11 @@ function ProfileCard({ user, profile, onSaved }) {
 
 /* ─── Carte 2 : email ──────────────────────────────────────── */
 function EmailCard({ currentEmail }) {
-  const [email,   setEmail]   = useState('');
+  /* Comme pour la carte profil, la valeur de départ suffit : le parent remonte
+     la carte par sa `key` si l'adresse de session change. */
+  const [email,   setEmail]   = useState(currentEmail ?? '');
   const [status,  setStatus]  = useState({ type: null, msg: '' });
   const [loading, setLoading] = useState(false);
-
-  useEffect(() => { setEmail(currentEmail ?? ''); }, [currentEmail]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();

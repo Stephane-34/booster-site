@@ -1,39 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Cookie, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Button from '../../ui/Button/Button';
+import { getCookieConsent, setCookieConsent } from '../../../utils/cookieConsent';
 import styles from './CookieBanner.module.css';
 
-const STORAGE_KEY = 'booster.cookie-consent';
-
-/* Choix possibles : 'accepted' (tout) | 'essential' (refus tracking).
-   Lu par les composants qui déposent des cookies tiers (ex: iframe HubSpot
-   dans BookingCTA) via la fonction `getCookieConsent()` exportée ici. */
-export function getCookieConsent() {
-  if (typeof window === 'undefined') return null;
-  try {
-    return window.localStorage.getItem(STORAGE_KEY);
-  } catch {
-    return null;
-  }
-}
-
 export default function CookieBanner() {
-  const [visible, setVisible] = useState(false);
+  /* Le choix déjà fait est lu une fois, à la création de l'état : le bandeau
+     n'a pas à réapparaître ni à se rejouer au fil des rendus. */
+  const [visible, setVisible] = useState(() => !getCookieConsent());
 
-  useEffect(() => {
-    /* Affiche uniquement si aucun choix précédent n'a été fait. */
-    if (!getCookieConsent()) setVisible(true);
-  }, []);
-
-  const persist = (value) => {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, value);
-      /* Diffuse un event pour que les composants qui écoutent (iframe HubSpot,
-         éventuellement un tracker plus tard) puissent réagir immédiatement
-         sans nécessiter de reload. */
-      window.dispatchEvent(new CustomEvent('cookie-consent-changed', { detail: value }));
-    } catch { /* localStorage bloqué (mode privé) - on ferme quand même */ }
+  const persist = (valeur) => {
+    setCookieConsent(valeur);
     setVisible(false);
   };
 

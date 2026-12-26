@@ -26,4 +26,11 @@ export default defineConfig([
       'no-irregular-whitespace': ['error', { skipJSXText: true }],
     },
   },
+  {
+    /* api/ ne tourne pas dans le navigateur mais sur une fonction Vercel,
+       côté Node : `process.env` y est légitime, et c'est même le seul endroit
+       du projet où lire un secret a un sens. */
+    files: ['api/**/*.js'],
+    languageOptions: { globals: globals.node },
+  },
 ])
